@@ -88,6 +88,12 @@ in
         config.users.groups.media.name
       ];
 
+      # The bulk subtitle-sync CLI talks to this same instance over its API, so
+      # it belongs on whichever host runs bazarr. It reads its own small
+      # `config.yaml` (`bazarr_url` and `bazarr_token`); nothing here generates
+      # one, since the api key is not in sops.
+      environment.systemPackages = [ pkgs.bazarr-sync ];
+
       # systemd only takes strings; Dynaconf parses "true"/"false" back to bools.
       systemd.services.bazarr.environment = lib.mapAttrs (
         _: v: if lib.isBool v then lib.boolToString v else v
