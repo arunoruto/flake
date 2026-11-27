@@ -114,42 +114,50 @@ in
       # PAPERLESS_OCR_LANGUAGE lives here, not in settings: there the module also
       # rebuilds tesseract with only those languages, which takes paperless-ngx
       # off the binary cache and rebuilds it (tests and all) on every lock bump.
-      templates."${paperless-oidc}".content = ''
-        PAPERLESS_OCR_LANGUAGE=deu+eng+bos
-        PAPERLESS_EMAIL_HOST=${config.sops.placeholder."config/maileroo/server"}
-        PAPERLESS_EMAIL_PORT=587
-        PAPERLESS_EMAIL_USE_TLS=true
-        PAPERLESS_EMAIL_USE_SSL=false
-        PAPERLESS_EMAIL_HOST_USER=${config.sops.placeholder."config/maileroo/username"}
-        PAPERLESS_EMAIL_HOST_PASSWORD=${config.sops.placeholder."config/maileroo/password"}
-        PAPERLESS_SOCIALACCOUNT_PROVIDERS=${
-          builtins.toJSON {
-            openid_connect = {
-              OAUTH_PKCE_ENABLED = true;
-              SCOPE = [
-                "openid"
-                "profile"
-                "email"
-              ];
-              APPS = [
-                {
-                  provider_id = "pocket-id";
-                  name = "Pocket-ID";
-                  client_id = config.sops.placeholder."services/paperless/client-id";
-                  secret = config.sops.placeholder."services/paperless/client-secret";
-                  settings.server_url = "https://id.arnaut.me";
-                }
-                {
-                  provider_id = "tsidp";
-                  name = "Tailscale Identity Provider";
-                  client_id = "unused";
-                  secret = "unused";
-                  settings.server_url = "http://localhost:${builtins.toString config.services.tailscale.tsidp.localPort}";
-                }
-              ];
-            };
-          }
-        }'';
+      # paperless-manage drops to the paperless user before sourcing this, so
+      # a root-owned file leaves every var here unset in manage commands.
+      # The JSON is single-quoted so that sourcing it there keeps its quotes;
+      # systemd's EnvironmentFile strips the same quotes.
+      templates."${paperless-oidc}" = {
+        owner = config.services.paperless.user;
+        content = ''
+          PAPERLESS_OCR_LANGUAGE=deu+eng+bos
+          PAPERLESS_EMAIL_HOST=${config.sops.placeholder."config/maileroo/server"}
+          PAPERLESS_EMAIL_PORT=587
+          PAPERLESS_EMAIL_USE_TLS=true
+          PAPERLESS_EMAIL_USE_SSL=false
+          PAPERLESS_EMAIL_HOST_USER=${config.sops.placeholder."config/maileroo/username"}
+          PAPERLESS_EMAIL_HOST_PASSWORD=${config.sops.placeholder."config/maileroo/password"}
+          PAPERLESS_SOCIALACCOUNT_PROVIDERS='${
+            builtins.toJSON {
+              openid_connect = {
+                OAUTH_PKCE_ENABLED = true;
+                SCOPE = [
+                  "openid"
+                  "profile"
+                  "email"
+                ];
+                APPS = [
+                  {
+                    provider_id = "pocket-id";
+                    name = "Pocket-ID";
+                    client_id = config.sops.placeholder."services/paperless/client-id";
+                    secret = config.sops.placeholder."services/paperless/client-secret";
+                    settings.server_url = "https://id.arnaut.me";
+                  }
+                  {
+                    provider_id = "tsidp";
+                    name = "Tailscale Identity Provider";
+                    client_id = "unused";
+                    secret = "unused";
+                    settings.server_url = "http://localhost:${builtins.toString config.services.tailscale.tsidp.localPort}";
+                  }
+                ];
+              };
+            }
+          }'
+        '';
+      };
     };
   };
 }
