@@ -22,4 +22,11 @@
     # Starlight Xpress filter wheel (USB HID, specpol talks to it via /dev/hidrawN)
     KERNEL=="hidraw*", ATTRS{idVendor}=="1278", ATTRS{idProduct}=="0920", MODE="0660", GROUP="video", TAG+="uaccess"
   '';
+
+  # DZK 33GX250 (GigE Vision via Aravis): discovery replies (camera port 3956) and the image
+  # stream (camera port 3957) arrive unsolicited, so conntrack drops them; accept them from the
+  # local subnet only.
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -i eno1 -s 129.217.143.128/26 -p udp -m multiport --sports 3956,3957 -j nixos-fw-accept
+  '';
 }
