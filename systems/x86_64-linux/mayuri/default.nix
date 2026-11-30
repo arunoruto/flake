@@ -19,8 +19,10 @@
   boot.kernelParams = [ "usbcore.usbfs_memory_mb=1000" ];
   services.udev.extraRules = ''
     SUBSYSTEM=="usb", ATTRS{idVendor}=="199e", MODE="0660", GROUP="video", TAG+="uaccess"
-    # Starlight Xpress filter wheel (USB HID, specpol talks to it via /dev/hidrawN)
+    # Starlight Xpress filter wheel (USB HID, specpol talks to it via /dev/hidrawN). It hangs now
+    # and then; specpol then resets it via its USB device node (like usbreset), hence the 2nd rule.
     KERNEL=="hidraw*", ATTRS{idVendor}=="1278", ATTRS{idProduct}=="0920", MODE="0660", GROUP="video", TAG+="uaccess"
+    SUBSYSTEM=="usb", ATTR{idVendor}=="1278", ATTR{idProduct}=="0920", MODE="0660", GROUP="video", TAG+="uaccess"
   '';
 
   # DZK 33GX250 (GigE Vision via Aravis): discovery replies (camera port 3956) and the image
