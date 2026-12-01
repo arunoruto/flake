@@ -15,12 +15,21 @@ let
   # Merged into Codex's own config.toml (see config-nix.toml below). Nix decides
   # what is declared; `codex plugin marketplace upgrade` installs and updates.
   plugins = (pkgs.formats.toml { }).generate "codex-plugins.toml" {
-    marketplaces.ars-codex = {
-      source_type = "git";
-      source = "https://github.com/Imbad0202/academic-research-skills-codex.git";
-      ref = "main";
+    marketplaces = {
+      ars-codex = {
+        source_type = "git";
+        source = "https://github.com/Imbad0202/academic-research-skills-codex.git";
+        ref = "main";
+      };
+      egm = {
+        source_type = "git";
+        source = "https://github.com/google/elephant-goldfish-model.git";
+        ref = "main";
+      };
     };
-    plugins."ars-codex@ars-codex".enabled = true;
+    plugins = lib.genAttrs [ "ars-codex@ars-codex" "egm@egm" ] (_: {
+      enabled = true;
+    });
   };
 in
 {

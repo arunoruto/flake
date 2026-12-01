@@ -21,10 +21,12 @@ let
         {
           academic-research-skills = "Imbad0202/academic-research-skills";
           blowfish = "nunocoracao/blowfish";
+          egm = "google/elephant-goldfish-model";
           linkedin-skills = "sergebulaev/linkedin-skills";
         };
     # academic-research-skills stays enabled per project, in each project's own settings.
     enabledPlugins = lib.genAttrs [
+      "egm@egm"
       "pyright-lsp@claude-plugins-official"
       "rust-analyzer-lsp@claude-plugins-official"
       "telegram@claude-plugins-official"
