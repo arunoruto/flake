@@ -65,26 +65,30 @@ in
         export FRIGATE_MQTT_HOST=192.0.2.3 FRIGATE_MQTT_USER=user FRIGATE_MQTT_PASSWORD=pass
         export FRIGATE_LENOVO_DISPLAY_HOST=192.0.2.2 FRIGATE_LENOVO_DISPLAY_USER=user FRIGATE_LENOVO_DISPLAY_PASSWORD=pass
       '';
-      # Lenovo 8" smart display running lanovo (stream server: Settings →
-      # Connected services → Camera stream). Detection only sees anything while
-      # the physical shutter is open. The IP needs a router reservation.
       settings = {
-        cameras.lenovo_display =
-          let
-            rtsp = "rtsp://{FRIGATE_LENOVO_DISPLAY_USER}:{FRIGATE_LENOVO_DISPLAY_PASSWORD}@{FRIGATE_LENOVO_DISPLAY_HOST}:8554";
-          in
-          {
-            ffmpeg.inputs = [
-              {
-                path = "${rtsp}/main";
-                roles = [ "record" ];
-              }
-              {
-                path = "${rtsp}/sub";
-                roles = [ "detect" ];
-              }
-            ];
-          };
+        cameras = {
+          living_room = tapoC200 "{FRIGATE_CAM_HOST}";
+          tapo_c200_2 = tapoC200 "{FRIGATE_TAPO_2_HOST}";
+          # Lenovo 8" smart display running lanovo (stream server: Settings →
+          # Connected services → Camera stream). Detection only sees anything while
+          # the physical shutter is open. The IP needs a router reservation.
+          lenovo_display =
+            let
+              rtsp = "rtsp://{FRIGATE_LENOVO_DISPLAY_USER}:{FRIGATE_LENOVO_DISPLAY_PASSWORD}@{FRIGATE_LENOVO_DISPLAY_HOST}:8554";
+            in
+            {
+              ffmpeg.inputs = [
+                {
+                  path = "${rtsp}/main";
+                  roles = [ "record" ];
+                }
+                {
+                  path = "${rtsp}/sub";
+                  roles = [ "detect" ];
+                }
+              ];
+            };
+        };
         auth.enabled = false;
         # Port stays Frigate's default 1883: it's an int field, so it can't take
         # an env placeholder like the rest.
@@ -94,8 +98,6 @@ in
           user = "{FRIGATE_MQTT_USER}";
           password = "{FRIGATE_MQTT_PASSWORD}";
         };
-        cameras.living_room = tapoC200 "{FRIGATE_CAM_HOST}";
-        cameras.tapo_c200_2 = tapoC200 "{FRIGATE_TAPO_2_HOST}";
       };
     };
     zigbee2mqtt = {
