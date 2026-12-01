@@ -62,17 +62,12 @@ in
           Install.WantedBy = [ "default.target" ];
         };
 
-    # Link packaged skills directly: inspecting store paths through the skills
-    # option would require building their packages during evaluation.
     home.file = {
       # Codex owns config.toml (it writes project trust and /model there), so
       # the generated settings go next to it instead. Codex does not read this
       # file yet; merging it in is still to do.
       "${configDir}/config.toml".enable = false;
       "${configDir}/config-nix.toml".source = config.home.file."${configDir}/config.toml".source;
-    }
-    // lib.mapAttrs' (
-      name: source: lib.nameValuePair "${configDir}/skills/${name}" { inherit source; }
-    ) config.ai.skillPackages;
+    };
   };
 }

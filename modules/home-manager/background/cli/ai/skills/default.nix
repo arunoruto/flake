@@ -57,7 +57,8 @@
 
   config =
     let
-      # disable-model-invocation is Claude Code's switch; the metadata keys are OpenCode's.
+      # disable-model-invocation is Claude Code's switch, the metadata keys are
+      # OpenCode's, and agents/openai.yaml carries Codex's policy.
       manualOnly =
         name: src:
         pkgs.runCommand "skill-${name}" { nativeBuildInputs = [ pkgs.yq-go ]; } ''
@@ -68,16 +69,25 @@
             | .metadata."opencode/slash" = "true"
             | .metadata."opencode/autoinvoke" = "false"
           ' $out/SKILL.md
+          mkdir -p $out/agents
+          touch $out/agents/openai.yaml
+          yq -i '.policy.allow_implicit_invocation = false' $out/agents/openai.yaml
         '';
       skillPackages = lib.mapAttrs manualOnly config.ai.skillPackages;
     in
     {
-      home.file = lib.mkIf config.programs.claude-code.enable (
-        lib.mapAttrs' (
-          name: source:
-          lib.nameValuePair "${config.programs.claude-code.configDir}/skills/${name}" { inherit source; }
-        ) skillPackages
-      );
+      home.file =
+        let
+          link =
+            dir: lib.mapAttrs' (name: source: lib.nameValuePair "${dir}/skills/${name}" { inherit source; });
+          codexDir = if config.home.preferXdgDirectories then "${config.xdg.configHome}/codex" else ".codex";
+        in
+        lib.mkMerge [
+          (lib.mkIf config.programs.claude-code.enable (
+            link config.programs.claude-code.configDir skillPackages
+          ))
+          (lib.mkIf config.programs.codex.enable (link codexDir skillPackages))
+        ];
 
       xdg.configFile = lib.mkIf config.programs.opencode.enable (
         lib.mapAttrs' (
