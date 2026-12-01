@@ -7,8 +7,10 @@
 let
   # Merged into Claude Code's own settings.json, which it keeps writing to
   # (model, effort), so it can't be a Home Manager link. Nix decides what is
-  # declared; installing and updating stay manual (`/plugin`, or
-  # `claude plugin marketplace update` + `claude plugin install <id>`).
+  # declared; installing and updating stay manual. Claude Code does not clone a
+  # declared marketplace on its own: the first time, `claude plugin marketplace
+  # add <owner/repo>` + `claude plugin install <id>`; later,
+  # `claude plugin marketplace update`.
   plugins = (pkgs.formats.json { }).generate "claude-plugins.json" {
     extraKnownMarketplaces =
       lib.mapAttrs
