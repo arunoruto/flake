@@ -121,30 +121,29 @@ from the store binary; pair a device with `codex remote-control pair`.
 
 ### Plugins and skills: where each copy lives
 
-Plugins are installed and updated in the tools themselves, through their apps or
-CLIs. The account syncs them to every device. Nix keeps a declared copy as the
-reference list, for OpenCode and for comparing the tools against each other.
-None of these sources syncs to another, so an assistant asked to compare them
-reads all of them and reports what exists in one place but not in another.
+Claude Code and Codex plugins, and the third-party skills, are installed and
+updated in the tools themselves, through their apps or CLIs, and the accounts
+sync them to every device. Nix does not install them into either tool. It keeps
+the intended set as a reference: `plugins.nix` (not imported) for plugins, and
+`ai.skillPackages`, which only OpenCode receives. Nothing syncs between these
+sources, so an assistant asked to compare them reads all of them and reports
+what exists in one place but not in another.
 
 | Source | Where to read it |
 |---|---|
-| Nix: Claude plugins | `extraKnownMarketplaces`, `enabledPlugins` in `modules/home-manager/background/cli/ai/claude-code.nix` |
-| Nix: Codex plugins | `marketplaces`, `plugins` in `modules/home-manager/background/cli/ai/codex.nix` |
-| Nix: skills (all agents) | `ai.skillPackages` and `ai.skills` in `modules/home-manager/background/cli/ai/skills/default.nix`, plus `.agents/skills/` |
+| Nix: plugins (reference) | `modules/home-manager/background/cli/ai/plugins.nix` |
+| Nix: packaged skills (reference, OpenCode) | `ai.skillPackages` in `modules/home-manager/background/cli/ai/skills/default.nix` |
+| Nix: own skills (all agents) | `ai.skills`: `.agents/skills/` and the skill folders next to `skills/default.nix` |
 | Claude account (synced) | `claude plugin list` (`…@synced`); `~/.claude/plugins/synced/*/manifest.json`; skills in `~/.claude/skills/synced/` |
 | Claude local | `claude plugin list` (user and project scope); `~/.claude/settings.json` |
 | Codex account (ChatGPT store) | `codex plugin list`, the installed `…@openai-curated-remote` entries |
 | Codex local | `codex plugin list`, the other installed entries; `~/.codex/config.toml` |
 
-Nix merges its plugin entries into `settings.json` and `config.toml` on every
-switch, and links its skills into each agent. Nothing is removed from those
-files when an entry leaves Nix. A plugin that is both declared in Nix and synced
-from the account loads twice, so the comparison should flag these duplicates.
-Claude does not clone a marketplace declared in Nix: the first time needs
-`claude plugin marketplace add <owner/repo>`. Codex fetches declared git
-marketplaces with `codex plugin marketplace upgrade`. Neither CLI can add a
-plugin to the account; that is done in the app.
+The repository's own skills (`ai.skills`) are still linked into every agent by
+Nix, as no app distributes them. A Git marketplace that is not in an account
+store, such as ARS-Codex for Codex, is installed by hand on each machine:
+`codex plugin marketplace add <owner/repo>` + `codex plugin add <id>`, or
+`claude plugin marketplace add <owner/repo>` + `claude plugin install <id>`.
 
 The shared `ai.agents` definitions and the RTK/ponytail plugins currently target
 Claude Code and OpenCode. They are not copied into Codex: agent formats, tool

@@ -43,10 +43,11 @@
         { anatomy = "''${pkgs.agentSkills.anatomy}/share/skills/anatomy/anatomy"; }
       '';
       description = ''
-        Skill directories from packages, linked as a whole into each agent's
-        skills directory. Unlike {option}`ai.skills`, the agents' modules never
-        inspect them, so evaluation does not have to build or fetch the package
-        (no import-from-derivation).
+        Skill directories from packages, linked as a whole into OpenCode's
+        skills directory. Claude Code and Codex install theirs from their apps
+        instead; this list stays the reference for comparing them. Unlike
+        {option}`ai.skills`, the module never inspects them, so evaluation does
+        not have to build or fetch the package (no import-from-derivation).
 
         Every one is made manual-only: it runs on an explicit `/name` and the
         agent neither lists its description nor loads it on its own, so an
@@ -57,38 +58,20 @@
 
   config =
     let
-      # disable-model-invocation is Claude Code's switch, the metadata keys are
-      # OpenCode's, and agents/openai.yaml carries Codex's policy.
+      # Manual-only in OpenCode: it runs on an explicit `/name` only.
       manualOnly =
         name: src:
         pkgs.runCommand "skill-${name}" { nativeBuildInputs = [ pkgs.yq-go ]; } ''
           cp -r ${src} $out
           chmod -R u+w $out
           yq -i --front-matter=process '
-            .disable-model-invocation = true
-            | .metadata."opencode/slash" = "true"
+            .metadata."opencode/slash" = "true"
             | .metadata."opencode/autoinvoke" = "false"
           ' $out/SKILL.md
-          mkdir -p $out/agents
-          touch $out/agents/openai.yaml
-          yq -i '.policy.allow_implicit_invocation = false' $out/agents/openai.yaml
         '';
       skillPackages = lib.mapAttrs manualOnly config.ai.skillPackages;
     in
     {
-      home.file =
-        let
-          link =
-            dir: lib.mapAttrs' (name: source: lib.nameValuePair "${dir}/skills/${name}" { inherit source; });
-          codexDir = if config.home.preferXdgDirectories then "${config.xdg.configHome}/codex" else ".codex";
-        in
-        lib.mkMerge [
-          (lib.mkIf config.programs.claude-code.enable (
-            link config.programs.claude-code.configDir skillPackages
-          ))
-          (lib.mkIf config.programs.codex.enable (link codexDir skillPackages))
-        ];
-
       xdg.configFile = lib.mkIf config.programs.opencode.enable (
         lib.mapAttrs' (
           name: source: lib.nameValuePair "opencode/skills/${name}" { inherit source; }

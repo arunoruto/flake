@@ -6,31 +6,6 @@
 }:
 let
   configDir = if config.home.preferXdgDirectories then "${config.xdg.configHome}/codex" else ".codex";
-  configToml =
-    if lib.hasPrefix "/" configDir then
-      "${configDir}/config.toml"
-    else
-      "$HOME/${configDir}/config.toml";
-
-  # Merged into Codex's own config.toml (see config-nix.toml below). Nix decides
-  # what is declared; `codex plugin marketplace upgrade` installs and updates.
-  plugins = (pkgs.formats.toml { }).generate "codex-plugins.toml" {
-    marketplaces = {
-      ars-codex = {
-        source_type = "git";
-        source = "https://github.com/Imbad0202/academic-research-skills-codex.git";
-        ref = "main";
-      };
-      egm = {
-        source_type = "git";
-        source = "https://github.com/google/elephant-goldfish-model.git";
-        ref = "main";
-      };
-    };
-    plugins = lib.genAttrs [ "ars-codex@ars-codex" "egm@egm" ] (_: {
-      enabled = true;
-    });
-  };
 in
 {
   options.programs.codex.remoteControl = lib.mkOption {
@@ -87,22 +62,12 @@ in
           Install.WantedBy = [ "default.target" ];
         };
 
-    home = {
-      file = {
-        # Codex owns config.toml (it writes project trust and /model there), so
-        # the generated settings go next to it instead. Codex does not read this
-        # file yet; merging it in is still to do.
-        "${configDir}/config.toml".enable = false;
-        "${configDir}/config-nix.toml".source = config.home.file."${configDir}/config.toml".source;
-      };
-
-      activation.codexPlugins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        if [[ -s "${configToml}" ]]; then
-          run ${lib.getExe pkgs.yq-go} -i -p toml -o toml ea 'select(fi == 0) * select(fi == 1)' "${configToml}" ${plugins}
-        else
-          run install -Dm600 ${plugins} "${configToml}"
-        fi
-      '';
+    home.file = {
+      # Codex owns config.toml (it writes project trust and /model there), so
+      # the generated settings go next to it instead. Codex does not read this
+      # file yet; merging it in is still to do.
+      "${configDir}/config.toml".enable = false;
+      "${configDir}/config-nix.toml".source = config.home.file."${configDir}/config.toml".source;
     };
   };
 }
