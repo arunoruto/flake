@@ -51,7 +51,7 @@
         remmina
         # rustdesk
         # zoom-us
-        zotero
+        # zotero
 
         # ladybird
         # unstable.spacedrive
