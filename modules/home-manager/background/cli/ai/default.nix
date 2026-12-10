@@ -43,6 +43,16 @@
         # goose-cli
       ];
     })
+    (lib.mkIf
+      (lib.any (p: config.programs.${p}.enable) [
+        "claude-code"
+        "codex"
+        "opencode"
+      ])
+      {
+        home.packages = [ pkgs.skills ];
+      }
+    )
     (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
       home.packages = [ pkgs.custom.apfel-llm ];
     })
