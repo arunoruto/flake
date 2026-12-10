@@ -1,7 +1,6 @@
-# Additions to the upstream programs.herdr module (./upstream.nix, dropped once
-# home-manager ships it). Nothing here may *declare* an option upstream owns —
-# enable/package/settings are only read, never redeclared, so this file keeps
-# working unchanged when the import above it flips to the real upstream module.
+# Additions to home-manager's programs.herdr module. Nothing here may *declare*
+# an option upstream owns — enable/package/settings are only read, never
+# redeclared.
 {
   config,
   lib,

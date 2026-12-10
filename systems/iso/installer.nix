@@ -56,7 +56,10 @@ in
   boot.zfs.forceImportRoot = false;
 
   nix.settings = {
-    experimental-features = "flakes nix-command";
+    experimental-features = [
+      "flakes"
+      "nix-command"
+    ];
     accept-flake-config = true;
   };
 

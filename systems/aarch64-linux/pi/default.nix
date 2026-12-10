@@ -20,6 +20,9 @@ in
   # built against their own nixpkgs pin and served from their cache, so the
   # 2 GB Pi never has to compile a kernel itself.
   boot.kernelPackages = inputs.nixos-raspberrypi.legacyPackages.aarch64-linux.linuxPackages_rpi4;
+  # Their pin is older than ours, and its kernels lack the `target` passthru
+  # that NixOS 26.11 reads the kernel file name from.
+  system.boot.loader.kernelFile = kernel.target or "Image";
 
   # Device-tree overlays are compiled against
   # ${kernel.dev}/lib/modules/<ver>/source/scripts/dtc/include-prefixes, but

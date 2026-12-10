@@ -40,7 +40,7 @@ let
       gruvbox-factory
     ]
     ++ (lib.optionals config.hosts.nvidia.enable [
-      jax-cuda12-plugin
+      jax-cuda13-plugin
     ]);
 in
 {

@@ -39,7 +39,6 @@
       # Excluding some GNOME applications from the default install
       gnome.excludePackages =
         (with pkgs; [
-          gnome-photos
           gnome-tour
         ])
         ++ (with pkgs; [

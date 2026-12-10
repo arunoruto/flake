@@ -12,13 +12,11 @@
     hyprland.enable = lib.mkForce false;
     hyprpaper.enable = lib.mkForce false;
     hyprlock.enable = lib.mkForce false;
-    hyprpanel.enable = lib.mkForce false;
     sway.enable = lib.mkForce false;
     swaylock.enable = lib.mkForce false;
     swaync.enable = lib.mkForce false;
     waybar.enable = lib.mkForce false;
     wayfire.enable = lib.mkForce false;
-    wayprompt.enable = lib.mkForce false;
     river.enable = lib.mkForce false;
     i3.enable = lib.mkForce false;
     i3bar-river.enable = lib.mkForce false;
@@ -53,7 +51,7 @@
     xfce.enable = lib.mkForce false;
 
     # X11 specific
-    xresources.enable = lib.mkForce false;
+    x11.enable = lib.mkForce false;
     sxiv.enable = lib.mkForce false;
     feh.enable = lib.mkForce false;
 

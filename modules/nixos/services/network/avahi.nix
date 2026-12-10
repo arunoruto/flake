@@ -8,11 +8,13 @@
   config = lib.mkIf config.services.avahi.enable {
     # Resolve .local
     services.avahi = {
-      ipv6 = false;
-      publish = {
-        enable = true;
-        addresses = true;
-        workstation = true;
+      settings = {
+        server.use-ipv6 = false;
+        publish = {
+          disable-publishing = false;
+          publish-addresses = true;
+          publish-workstation = true;
+        };
       };
       nssmdns4 = true;
       openFirewall = true;

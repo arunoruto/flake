@@ -51,7 +51,7 @@ in
   services = {
     bosflix = {
       enable = true;
-      drivePath = /media/downloads;
+      drivePath = "/media/downloads";
     };
     devmon.enable = true; # automount external drives
     xserver.desktopManager.kodi.enable = true;

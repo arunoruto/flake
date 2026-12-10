@@ -151,12 +151,12 @@
     done
   '';
 
-  services.journald.extraConfig = ''
-    SystemMaxUse=500M
-    RuntimeMaxUse=200M
-    MaxRetentionSec=2week
-    MaxFileSec=1day
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "500M";
+    RuntimeMaxUse = "200M";
+    MaxRetentionSec = "2week";
+    MaxFileSec = "1day";
+  };
 
   services = {
     media = {

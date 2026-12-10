@@ -2,12 +2,9 @@
   lib,
   pkgs,
   config,
-  inputs,
   ...
 }:
 {
-  imports = [ "${inputs.nixpkgs-unstable.outPath}/nixos/modules/services/web-apps/stump.nix" ];
-
   config = lib.mkMerge [
     {
       services.stump = {

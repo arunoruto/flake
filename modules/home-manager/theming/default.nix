@@ -52,7 +52,7 @@
             "qt"
             "fontconfig"
             "font-packages"
-            "xresources"
+            "x11"
             "nixos-icons"
           ]
           (_: {
