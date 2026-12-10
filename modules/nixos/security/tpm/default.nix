@@ -23,7 +23,9 @@
 
     environment = {
       systemPackages = with pkgs; [
-        age-plugin-tpm
+        # Marked broken against age >= 1.4 (it lacks the new stanza types);
+        # bring it back once a release supports them.
+        # age-plugin-tpm
         # tpm2-tools
         tpm2-totp
       ];
