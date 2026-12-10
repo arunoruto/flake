@@ -48,7 +48,6 @@ in
           Host = "marvin";
           HostName = "marvin.king-little.ts.net";
           User = "mar";
-          PubkeyAuthentication = "no";
         };
         marvin-knot = {
           Host = "marvin-knot";
