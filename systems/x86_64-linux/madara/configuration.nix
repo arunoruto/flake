@@ -235,6 +235,7 @@
     signal-desktop
     # Linux desktop app, on trial here before it goes to the other hosts
     claude-desktop
+    codex-app
   ];
   networking = {
     nameservers = [
