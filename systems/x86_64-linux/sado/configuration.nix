@@ -426,6 +426,11 @@
         CPU_SCALING_GOVERNOR_ON_AC = "powersave";
         CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
         PCIE_ASPM_ON_AC = "powersupersave";
+        # TLP now runs after powertop; its AC default ("on") would undo
+        # powertop's runtime PM. igc is left alone, like powertop.postStart
+        # does, so the NICs stay awake.
+        RUNTIME_PM_ON_AC = "auto";
+        RUNTIME_PM_DRIVER_DENYLIST = "amdgpu mei_me nouveau nvidia xhci_hcd igc";
       };
     };
     power-profiles-daemon.enable = false;

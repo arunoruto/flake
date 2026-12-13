@@ -33,5 +33,11 @@
       };
     };
     powerManagement.powertop.enable = true;
+    # powertop --auto-tune resets the CPUs' EPP to balance_performance, and
+    # both run at boot: whichever finished last won. TLP goes second so its
+    # settings stick.
+    systemd.services.tlp.after = lib.mkIf config.powerManagement.powertop.enable [
+      "powertop.service"
+    ];
   };
 }
