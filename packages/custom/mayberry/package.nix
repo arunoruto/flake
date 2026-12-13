@@ -3,13 +3,12 @@
   buildGoModule,
   fetchFromGitHub,
   versionCheckHook,
-  # nix-update-script,
-  unstableGitUpdater,
+  nix-update-script,
 }:
 
 buildGoModule (finalAttrs: {
   pname = "mayberry";
-  version = "0-unstable-2026-07-13";
+  version = "0.8.29";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -17,21 +16,22 @@ buildGoModule (finalAttrs: {
   src = fetchFromGitHub {
     owner = "SoFriendly";
     repo = "mayberry-branch";
-    # tag = "v${finalAttrs.version}";
-    rev = "b75a26e3b48467605178aff4dff30fb3605c4cf7";
-    hash = "sha256-5nv2pbm8g/JCPRUnpO4c7nrYAN6hrWsSejgWROc8zoM=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-utXzQVsrsBVy0gVbPPZASpIuH7VVfTQP8JzO//GnIqQ=";
   };
 
   vendorHash = "sha256-oe5njWVW7EEvxTY+HlNGqXr4ZYQ8KZDP4H3dzItUE3s=";
 
+  subPackages = [ "cmd/branch" ];
+
+  # tests spin up httptest servers
+  __darwinAllowLocalNetworking = true;
+
   ldflags = [
+    "-s"
+    "-w"
     "-X main.Version=${finalAttrs.version}"
   ];
-
-  # preBuild = ''
-  #   mkdir -p src/web/dist
-  #   cp -r ${finalAttrs.webui}/* src/web/dist
-  # '';
 
   postInstall = ''
     mv $out/bin/branch $out/bin/mayberry
@@ -41,8 +41,7 @@ buildGoModule (finalAttrs: {
   versionCheckProgramArg = "version";
   doInstallCheck = true;
 
-  # passthru.updateScript = nix-update-script { };
-  passthru.updateScript = unstableGitUpdater { };
+  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = " A federated library branch daemon";
