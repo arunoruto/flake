@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, config, ... }:
 {
   imports = [
     ./kanata.nix
@@ -8,5 +8,6 @@
   ];
 
   services.kanata.enable = lib.mkDefault false;
-  services.keyd.enable = lib.mkDefault true;
+  # Remaps physical keyboards; servers are reached over SSH.
+  services.keyd.enable = lib.mkDefault (!config.lib.tags.hasTag "server");
 }

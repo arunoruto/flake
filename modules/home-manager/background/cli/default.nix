@@ -40,7 +40,7 @@
       );
       serpl.enable = lib.mkDefault false;
       superfile.enable = lib.mkDefault true;
-      tuios.enable = lib.mkDefault true;
+      tuios.enable = lib.mkDefault false;
       yazi.enable = lib.mkDefault false;
       zellij.enable = lib.mkDefault false;
     };

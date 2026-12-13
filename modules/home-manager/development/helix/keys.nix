@@ -17,7 +17,9 @@
               o = ":toggle inline-diagnostics.other-lines error disable";
             };
           };
-          "C-e" = [
+          # Referencing yazi's package pulls it into the closure, so the
+          # picker only exists where yazi is enabled.
+          "C-e" = lib.mkIf config.programs.yazi.enable [
             ":sh rm -f /tmp/unique-file"
             ":insert-output ${lib.getExe config.programs.yazi.package} %{buffer_name} --chooser-file=/tmp/unique-file"
             ":insert-output echo '\x1b[?1049h\x1b[?2004h' > /dev/tty"

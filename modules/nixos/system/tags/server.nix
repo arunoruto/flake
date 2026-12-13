@@ -10,5 +10,8 @@
   # laptop without `desktop` is still somebody's machine, not a server.
   config = lib.mkIf (config.lib.tags.hasTag "server") {
     services.pipewire.enable = lib.mkDefault false;
+    # NetworkManager turns it on for cellular modems; no server has one.
+    # Plain priority: the networkmanager module's own default is also mkDefault.
+    networking.modemmanager.enable = false;
   };
 }

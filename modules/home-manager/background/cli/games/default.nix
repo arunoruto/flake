@@ -10,7 +10,7 @@
 
   programs = {
     chess-tui = {
-      enable = true;
+      enable = lib.mkDefault false;
       package = pkgs.unstable.chess-tui;
       #   package = pkgs.unstable.chess-tui.overrideAttrs (
       #     final: prev: {
