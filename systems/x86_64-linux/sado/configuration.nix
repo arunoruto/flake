@@ -417,7 +417,17 @@
         "downloads"
       ];
     };
-    tlp.enable = true;
+    tlp = {
+      enable = true;
+      # A server is always "on AC", where the shared TLP profile pins the
+      # performance governor (every core idled at 2.9 GHz) and resets ASPM to
+      # "default", overriding the powersupersave kernel parameter above.
+      settings = {
+        CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+        CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
+        PCIE_ASPM_ON_AC = "powersupersave";
+      };
+    };
     power-profiles-daemon.enable = false;
   };
 

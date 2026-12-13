@@ -9,7 +9,7 @@
     services = {
       # PPD and TLP don't work together!
       # power-profiles-daemon.enable = lib.mkForce false;
-      tlp.settings = {
+      tlp.settings = lib.mapAttrs (_: lib.mkDefault) {
         CPU_BOOST_ON_AC = 1;
         CPU_BOOST_ON_BAT = 0;
         PCIE_ASPM_ON_BAT = "powersupersave";
