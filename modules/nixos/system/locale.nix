@@ -18,11 +18,9 @@ in
       config.services.xserver.xkb.variant
     else
       config.services.xserver.xkb.layout;
-  # Set your time zone.
-  # time.timeZone = "Europe/Berlin";
-  # allow TZ to be set by desktop user
-  time.timeZone = null;
-  services.automatic-timezoned.enable = true;
+  # Fixed, not automatic-timezoned: its geoclue lookups misbehaved, and the
+  # machines do not travel. A host elsewhere overrides it.
+  time.timeZone = lib.mkDefault "Europe/Berlin";
 
   # Select internationalisation properties.
   # i18n.defaultLocale = british;

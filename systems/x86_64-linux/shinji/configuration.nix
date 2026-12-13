@@ -38,6 +38,9 @@ in
 
   system.tags = [ "server" ];
 
+  # The one box outside Germany.
+  time.timeZone = "Europe/Sarajevo";
+
   # Codex remote control here too, despite the ~1 GiB it brings to a server.
   home-manager.users.${config.users.primaryUser}.programs.codex.remoteControl = true;
 
