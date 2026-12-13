@@ -48,6 +48,10 @@ in
       settings = {
         sandbox = true;
         download-buffer-size = 134217728;
+        # GC dead paths mid-build once free space drops under 2 GiB, instead of
+        # failing with ENOSPC (sado's 57 GB eMMC filled during a switch).
+        min-free = 2 * 1024 * 1024 * 1024;
+        max-free = 8 * 1024 * 1024 * 1024;
         warn-dirty = false;
         accept-flake-config = true;
         trusted-users = [
