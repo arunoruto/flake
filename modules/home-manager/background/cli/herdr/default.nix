@@ -13,10 +13,26 @@
   config = {
     programs.herdr = lib.mkIf config.programs.herdr.enable {
       package =
-        if ((osConfig != null) && (osConfig.networking.hostName == "madara")) then
-          pkgs.custom.herdr
-        else
-          pkgs.unstable.herdr;
+        let
+          herdr =
+            if ((osConfig != null) && (osConfig.networking.hostName == "madara")) then
+              pkgs.custom.herdr
+            else
+              pkgs.unstable.herdr;
+        in
+        # herdr's agent hooks (~/.claude/hooks/herdr-agent-state.sh, codex's)
+        # run `python3` and silently exit without it, so restore never learns
+        # the agent session ids. Panes inherit the server's PATH, so suffix
+        # python3 there. A wrapper, not an override: herdr itself isn't rebuilt.
+        # https://github.com/herdrdev/herdr/issues/5348
+        pkgs.symlinkJoin {
+          inherit (herdr) pname version meta;
+          paths = [ herdr ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            wrapProgram $out/bin/herdr --suffix PATH : ${lib.makeBinPath [ pkgs.python3 ]}
+          '';
+        };
       # package = pkgs.unstable.herdr;
 
       settings = {
