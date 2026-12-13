@@ -25,6 +25,15 @@ in
           paperless =
             let
               cfg = config.services.media;
+              # Every name paperless is reached by. Setting PAPERLESS_URL narrows
+              # Django's ALLOWED_HOSTS to the tailnet name alone, so the tunnel
+              # hostnames 400 unless they are listed here too.
+              hosts = [
+                "services.arnaut.me"
+                url
+                "${config.networking.hostName}.${config.services.cloudflared.defaultDomain}"
+                config.services.cloudflared.defaultDomain
+              ];
             in
             {
               # ponytail: drop the override once Hydra caches paperless again (a
@@ -43,12 +52,8 @@ in
                 PAPERLESS_URL = "https://${url}";
                 PAPERLESS_FORCE_SCRIPT_NAME = lib.mkDefault "/paperless";
                 PAPERLESS_APPS = lib.mkDefault "allauth.socialaccount.providers.openid_connect";
-                PAPERLESS_CSRF_TRUSTED_ORIGINS = lib.strings.concatStringsSep "," [
-                  "https://services.arnaut.me"
-                  "https://${url}"
-                  "https://${config.networking.hostName}.${config.services.cloudflared.defaultDomain}"
-                  "https://${config.services.cloudflared.defaultDomain}"
-                ];
+                PAPERLESS_ALLOWED_HOSTS = lib.concatStringsSep "," hosts;
+                PAPERLESS_CSRF_TRUSTED_ORIGINS = lib.concatMapStringsSep "," (h: "https://${h}") hosts;
               };
               environmentFile = config.sops.templates."${paperless-oidc}".path;
             };
