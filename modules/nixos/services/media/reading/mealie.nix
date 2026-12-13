@@ -2,6 +2,7 @@
   lib,
   pkgs,
   config,
+  inputs,
   ...
 }:
 let
@@ -15,6 +16,12 @@ let
   };
 in
 {
+  # Module and package from the same nixpkgs: unstable's mealie dropped
+  # libexec/init_db (the app migrates on start), while stable's module still
+  # runs it as ExecStartPre, so the unit failed with 203/EXEC.
+  disabledModules = [ "services/web-apps/mealie.nix" ];
+  imports = [ "${inputs.nixpkgs-unstable.outPath}/nixos/modules/services/web-apps/mealie.nix" ];
+
   config = lib.mkIf cfg.enable {
     services.mealie = {
       # Recipe scrapers break as sites change; unstable carries the fixes.
