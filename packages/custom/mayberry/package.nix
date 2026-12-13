@@ -8,7 +8,7 @@
 
 buildGoModule (finalAttrs: {
   pname = "mayberry";
-  version = "0.8.29";
+  version = "0.8.32";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -17,7 +17,7 @@ buildGoModule (finalAttrs: {
     owner = "SoFriendly";
     repo = "mayberry-branch";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-utXzQVsrsBVy0gVbPPZASpIuH7VVfTQP8JzO//GnIqQ=";
+    hash = "sha256-vCtoAWnMcEYvLFSSRRbrtCyUn60iMMzUyNqq9Ns47yM=";
   };
 
   vendorHash = "sha256-oe5njWVW7EEvxTY+HlNGqXr4ZYQ8KZDP4H3dzItUE3s=";

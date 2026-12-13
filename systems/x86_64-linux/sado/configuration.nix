@@ -191,6 +191,7 @@
     stump.enable = true;
     mayberry = {
       enable = true;
+      package = pkgs.custom.mayberry;
       libraryPath = "/mnt/flash/books";
       branchName = "cryo-${config.networking.hostName}";
     };
