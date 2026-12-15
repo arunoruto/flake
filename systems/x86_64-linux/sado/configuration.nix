@@ -299,9 +299,8 @@
         DOCUMENT_STORAGE_FILESYSTEM_ROOT = "/mnt/flash/documents/papra";
         INGESTION_FOLDER_ROOT_PATH = "/mnt/flash/documents/consume/papra";
       };
-      # The organization the inbox feeds; its id is in the URL once it
-      # exists. Until set, the inbox feeds paperless alone.
-      # inboxOrganization = "org_...";
+      # The organization the inbox feeds (its id is in the URL).
+      inboxOrganization = "org_mrjgzlwdlg8tl5jwou0vvo2h";
     };
     # Where scans and documents land: the scanner over SFTP (its own sshd
     # on :2022, see the module), people over the "inbox" Samba share. Each
