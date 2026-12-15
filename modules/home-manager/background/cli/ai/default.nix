@@ -11,7 +11,6 @@
     ./copilot.nix
     ./gemini.nix
     ./mcp.nix
-    ./mods.nix
     ./opencode
     ./pi
     ./ponytail.nix
@@ -33,7 +32,6 @@
         claude-code.enable = true;
         copilot-cli.enable = false;
         mcp.enable = true;
-        mods.enable = true;
         ollama.defaultPath = "http://madara.king-little.ts.net:11434/v1";
         opencode.enable = false;
         pi.enable = false;
