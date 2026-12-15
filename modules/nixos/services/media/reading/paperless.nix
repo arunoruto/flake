@@ -100,6 +100,13 @@ in
             ];
           }
         )
+        {
+          document-inbox.targets.paperless = {
+            path = config.services.paperless.consumptionDir;
+            inherit (config.services.paperless) user;
+            group = config.users.users.${config.services.paperless.user}.group;
+          };
+        }
       ];
     networking.firewall.allowedTCPPorts = lib.mkIf config.services.paperless.openFirewall [
       config.services.paperless.port

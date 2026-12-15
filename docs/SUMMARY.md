@@ -9,6 +9,7 @@
 - [Automatic upgrades](./auto-upgrade.md)
 - [Monitoring (Gatus)](./monitoring.md)
 - [Determinate Nix](./determinate-nix.md)
+- [Documents (paperless, papra)](./documents.md)
 - [Storage](./storage/index.md)
   - [Btrfs](./storage/btrfs.md)
   - [ZFS](./storage/zfs.md)

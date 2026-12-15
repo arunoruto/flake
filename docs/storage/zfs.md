@@ -24,7 +24,7 @@
 flash
 ├── flash/appdata       → /mnt/flash/appdata    (immich, paperless, komga configs)
 ├── flash/photos        → /mnt/flash/photos
-├── flash/documents     → /mnt/flash/documents
+├── flash/documents     → /mnt/flash/documents  (paperless, papra, inbox; see documents.md)
 └── flash/books         → /mnt/flash/books
 ```
 

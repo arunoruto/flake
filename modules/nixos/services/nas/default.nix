@@ -5,6 +5,7 @@
 }:
 {
   imports = [
+    ./document-inbox.nix
     ./drives.nix
     ./hd-idle.nix
     ./homepage.nix

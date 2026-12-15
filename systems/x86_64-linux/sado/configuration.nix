@@ -46,11 +46,28 @@
   # builds first; past MemoryMax it OOM-kills inside this cgroup only, so a
   # too-big build fails and the services keep running.
   systemd = {
-    # The homeassistant share forces that user, so it has to own the dataset root.
-    tmpfiles.settings.homeassistant."/mnt/flash/homeassistant".d = {
-      user = "homeassistant";
-      group = "homeassistant";
-      mode = "0750";
+    tmpfiles.settings = {
+      # The homeassistant share forces that user, so it has to own the dataset root.
+      homeassistant."/mnt/flash/homeassistant".d = {
+        user = "homeassistant";
+        group = "homeassistant";
+        mode = "0750";
+      };
+      # flash/documents holds one folder per document manager, their
+      # consume folders and the inbox that feeds them. Its root used to be
+      # paperless's media dir, and so paperless's.
+      documents = {
+        "/mnt/flash/documents".d = {
+          user = "root";
+          group = "root";
+          mode = "0755";
+        };
+        "/mnt/flash/documents/consume".d = {
+          user = "root";
+          group = "root";
+          mode = "0755";
+        };
+      };
     };
     services = {
       nix-daemon.serviceConfig = {
@@ -78,7 +95,11 @@
   backups.photos.source.enable = true;
   # App state on the pool (mealie, paperless, romm, ...), snapshotted before
   # every auto-upgrade.
-  system.autoUpgrade.backup.zfsDatasets = [ "flash/appdata" ];
+  # flash/documents too: a paperless or papra migration can rename files there.
+  system.autoUpgrade.backup.zfsDatasets = [
+    "flash/appdata"
+    "flash/documents"
+  ];
 
   system.tags = [
     "nas"
@@ -241,7 +262,11 @@
     paperless = {
       enable = true;
       dataDir = "/mnt/flash/appdata/paperless";
-      mediaDir = "/mnt/flash/documents";
+      # In a folder of its own: its sanity check reports every file below
+      # the media root that is not one of its documents.
+      mediaDir = "/mnt/flash/documents/paperless";
+      # Fed by the document inbox below, no longer by syncthing.
+      consumptionDir = "/mnt/flash/documents/consume/paperless";
       # Tika and Gotenberg (~3 GB with LibreOffice and Chromium) run on marvin,
       # reached through its Tailscale gateway container, not on sado's eMMC.
       configureTika = false;
@@ -263,6 +288,34 @@
         };
         # Anthropic has no embeddings API; MiniLM runs locally for RAG/chat.
         PAPERLESS_AI_LLM_EMBEDDING_BACKEND = "huggingface";
+      };
+    };
+    # On trial next to paperless, at papra.arnaut.me (Pocket ID sign-in).
+    # Both get every document from the inbox, so they can be compared on
+    # the same input.
+    papra = {
+      enable = true;
+      environment = {
+        DOCUMENT_STORAGE_FILESYSTEM_ROOT = "/mnt/flash/documents/papra";
+        INGESTION_FOLDER_ROOT_PATH = "/mnt/flash/documents/consume/papra";
+      };
+      # The organization the inbox feeds; its id is in the URL once it
+      # exists. Until set, the inbox feeds paperless alone.
+      # inboxOrganization = "org_...";
+    };
+    # Where scans and documents land: the scanner over SFTP (its own sshd
+    # on :2022, see the module), people over the "inbox" Samba share. Each
+    # file is handed to paperless and papra, then removed.
+    document-inbox = {
+      enable = true;
+      path = "/mnt/flash/documents/inbox";
+      # The Samba share forces this user.
+      members = [ config.users.primaryUser ];
+      sftp = {
+        enable = true;
+        # The plaintext, to type into the scanner, is next to it in
+        # secrets.yaml as services/document-inbox/scanner-password.
+        hashedPasswordFile = config.sops.secrets."services/document-inbox/scanner-password-hash".path;
       };
     };
     # Replaced by tapedeck below, which fetches the same ListenBrainz
@@ -385,8 +438,14 @@
         photos = {
           path = "/mnt/flash/photos";
         };
+        # Browse only: every folder in it belongs to a service. Documents go
+        # in through the inbox share.
         documents = {
           path = "/mnt/flash/documents";
+          writable = false;
+        };
+        inbox = {
+          path = config.services.document-inbox.path;
         };
         books = {
           path = "/mnt/flash/books";
@@ -450,6 +509,8 @@
         restartUnits = [ "tapedeck.service" ];
       };
       "services/paperless/anthropic-api-key" = { };
+      # Read before users are created, for hashedPasswordFile.
+      "services/document-inbox/scanner-password-hash".neededForUsers = true;
     };
     templates."beszel-agent.env".content = ''
       TOKEN=${config.sops.placeholder."tokens/beszel-ws"}

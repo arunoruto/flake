@@ -35,7 +35,6 @@
       (lib.optionals (config.users.groups ? "media") [
         config.users.groups.media.name
       ])
-      ++ (lib.optionals config.services.paperless.enable [ "paperless" ])
       ++ (lib.optionals config.services.lidarr.enable [ "lidarr" ])
       ++ (lib.optionals config.services.sabnzbd.enable [ "sabnzbd" ])
       ++ (lib.optionals config.services.qbittorrent.enable [ "qbittorrent" ]);
