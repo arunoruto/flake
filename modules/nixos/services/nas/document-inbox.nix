@@ -131,7 +131,10 @@ let
 
     AllowUsers ${sftp.user}
     PermitRootLogin no
-    UsePAM no
+    # Passwords only verify through PAM: without it sshd falls back to its
+    # own crypt(), which in nixpkgs' build is OpenSSL's DES_crypt and cannot
+    # check a yescrypt hash.
+    UsePAM yes
     PasswordAuthentication ${if sftp.hashedPasswordFile != null then "yes" else "no"}
     KbdInteractiveAuthentication no
     PubkeyAuthentication yes
@@ -320,9 +323,6 @@ in
           isSystemUser = true;
           inherit (cfg) group;
           inherit (sftp) hashedPasswordFile;
-          # Without PAM, sshd takes NixOS's "!" (no password) for a locked
-          # account and turns keys away too; "*" matches no password either.
-          hashedPassword = lib.mkIf (sftp.hashedPasswordFile == null) "*";
           openssh.authorizedKeys.keys = sftp.authorizedKeys;
         };
         # Its password must not open the main sshd: that would hand out port
