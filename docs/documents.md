@@ -33,9 +33,11 @@ consumer never sees a half-written file. A file that a target refuses lands in
 | `consume/papra/<org id>/` | papra | papra's ingestion folder for one organization |
 | `paperless/` | paperless | paperless's media root (originals, archive, thumbnails) |
 | `papra/` | papra | papra's document storage |
+| `backups/` | root | nightly paperless export and papra database copy |
 
 paperless's database and index stay on `flash/appdata/paperless`, papra's
-SQLite database on `flash/appdata/papra`. Both datasets are snapshotted before
+SQLite database on `flash/appdata/papra`. Nightly copies of both go to
+`backups/` (see [Backups](#backups)). Both datasets are snapshotted before
 every auto-upgrade.
 
 The `documents` Samba share is read-only, because every folder in it belongs
@@ -106,8 +108,37 @@ negotiation failures verbosely. Scan to network (SMB) is the fallback. It
 would need `server min protocol` lowered from SMB3, because it is unclear
 whether this model can do more than SMB2.
 
-## Not covered yet
+## Backups
 
-- **No off-site copy of `flash/documents`.** Photos are pulled by kuchiki and
-  lil-nas-x (`backups.photos`). Documents have only the pre-upgrade snapshots
-  on sado's own pool.
+`flash/documents` alone is enough to restore both managers, because their
+databases are copied into it every night:
+
+| Time | What | Where |
+|---|---|---|
+| 01:30 | `paperless-exporter`: every document plus its tags, correspondents and notes, in paperless's own import format (paperless stops for the run) | `backups/paperless/` |
+| 01:45 | `papra-db-backup`: an online SQLite copy of Papra's database, kept only if its integrity check passes | `backups/papra/db.sqlite` |
+| hourly | sanoid snapshots `flash/documents` (48 hourly, 30 daily, 12 monthly) | sado |
+| 03:30 | kuchiki and lil-nas-x pull the snapshots with syncoid; they keep 24 hourly, 90 daily, 60 monthly and 10 yearly | `storage/personal/backup/sado-documents` |
+
+The pulls are the same ones that copy `flash/photos`
+(`modules/nixos/services/nas/pull-backups.nix`). sado's `syncoid-pull`
+account may only send, so sado cannot delete or overwrite the copies. Only
+sanoid's `autosnap_` snapshots travel. The pre-upgrade and hand-made
+snapshots stay on sado, because nothing on the targets would prune them.
+
+Restoring:
+
+- **paperless:** on a fresh paperless, run
+  `paperless-manage document_importer <copy of backups/paperless>`. The
+  importer needs an empty instance, and it does not have to be the same
+  paperless version.
+- **papra:** stop papra, put `backups/papra/db.sqlite` at the
+  `DATABASE_URL` path and the `papra/` folder back as
+  `DOCUMENT_STORAGE_FILESYSTEM_ROOT`, then start it. The auth secret and the
+  Pocket ID client are in sops.
+
+To read a pulled copy on a target, clone one of its snapshots
+(`zfs clone storage/personal/backup/sado-documents@<snap> storage/restore`)
+and mount the clone, with `mount -t zfs storage/restore <dir>` if it
+inherited `mountpoint=legacy`. The received dataset itself stays unmounted,
+so a pull never meets a mounted filesystem.

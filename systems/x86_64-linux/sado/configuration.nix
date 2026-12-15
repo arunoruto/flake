@@ -67,6 +67,11 @@
           group = "root";
           mode = "0755";
         };
+        "/mnt/flash/documents/backups".d = {
+          user = "root";
+          group = "root";
+          mode = "0755";
+        };
       };
     };
     services = {
@@ -91,8 +96,13 @@
   # session (where evaluations run) after sustained memory pressure.
   zramSwap.enable = true;
 
-  # Off-site copies of immich's library, pulled by kuchiki and lil-nas-x.
-  backups.photos.source.enable = true;
+  # Off-site copies of immich's library and of the documents (with their
+  # nightly dumps in flash/documents/backups), pulled by kuchiki and
+  # lil-nas-x; see pull-backups.nix.
+  backups = {
+    photos.source.enable = true;
+    documents.source.enable = true;
+  };
   # App state on the pool (mealie, paperless, romm, ...), snapshotted before
   # every auto-upgrade.
   # flash/documents too: a paperless or papra migration can rename files there.
@@ -267,6 +277,15 @@
       mediaDir = "/mnt/flash/documents/paperless";
       # Fed by the document inbox below, no longer by syncthing.
       consumptionDir = "/mnt/flash/documents/consume/paperless";
+      # Nightly, into the dataset that is pulled off-site: the documents plus
+      # every tag, correspondent and note, in paperless's own import format.
+      # Restoring needs neither the database nor the same paperless version.
+      # paperless stops for the minute it takes.
+      exporter = {
+        enable = true;
+        directory = "/mnt/flash/documents/backups/paperless";
+        onCalendar = "01:30";
+      };
       # Tika and Gotenberg (~3 GB with LibreOffice and Chromium) run on marvin,
       # reached through its Tailscale gateway container, not on sado's eMMC.
       configureTika = false;
@@ -301,6 +320,8 @@
       };
       # The organization the inbox feeds (its id is in the URL).
       inboxOrganization = "org_mrjgzlwdlg8tl5jwou0vvo2h";
+      # Its database next to the paperless export, for the off-site pulls.
+      databaseBackup.directory = "/mnt/flash/documents/backups/papra";
     };
     # Where scans and documents land: the scanner over SFTP (its own sshd
     # on :2022, see the module), people over the "inbox" Samba share. Each

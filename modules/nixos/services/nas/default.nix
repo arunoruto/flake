@@ -10,7 +10,7 @@
     ./hd-idle.nix
     ./homepage.nix
     ./nfs.nix
-    ./photo-backup.nix
+    ./pull-backups.nix
     ./samba.nix
 
     ./scrutiny

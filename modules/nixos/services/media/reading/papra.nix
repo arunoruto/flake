@@ -16,6 +16,23 @@ let
   inherit (cfg) inboxOrganization;
 in
 {
+  options.services.papra.databaseBackup = {
+    directory = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        Where a consistent copy of Papra's SQLite database (db.sqlite) is
+        written nightly. Together with the document storage it is all a
+        restore needs. Null disables it.
+      '';
+    };
+    onCalendar = lib.mkOption {
+      type = lib.types.str;
+      default = "01:45";
+      description = "When to copy it; see systemd.time(7).";
+    };
+  };
+
   options.services.papra.inboxOrganization = lib.mkOption {
     type = lib.types.nullOr (lib.types.strMatching "org_[A-Za-z0-9]+");
     default = null;
@@ -27,102 +44,161 @@ in
     '';
   };
 
-  config = lib.mkIf cfg.enable {
-    services = {
-      papra = {
-        package = lib.mkDefault pkgs.unstable.papra;
-        environment = {
-          APP_BASE_URL = "https://${host}";
-          # Reached only through the tunnel below.
-          SERVER_HOSTNAME = "127.0.0.1";
-          AUTH_IP_ADDRESS_HEADERS = "cf-connecting-ip";
-          # SQLite on the appdata dataset, snapshotted before each upgrade; the
-          # module adds its directory to ReadWritePaths.
-          DATABASE_URL = "file:${dataDir}/db.sqlite";
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        services = {
+          papra = {
+            package = lib.mkDefault pkgs.unstable.papra;
+            environment = {
+              APP_BASE_URL = "https://${host}";
+              # Reached only through the tunnel below.
+              SERVER_HOSTNAME = "127.0.0.1";
+              AUTH_IP_ADDRESS_HEADERS = "cf-connecting-ip";
+              # SQLite on the appdata dataset, snapshotted before each upgrade; the
+              # module adds its directory to ReadWritePaths.
+              DATABASE_URL = "file:${dataDir}/db.sqlite";
 
-          # Sign-in is Pocket ID's alone (as for mealie), so nobody can sign up
-          # with an email address on the public host. Registration stays on:
-          # it is what creates the account on a first Pocket ID login, and
-          # Pocket ID decides who that can be. The first account is the admin.
-          AUTH_PROVIDERS_EMAIL_IS_ENABLED = false;
-          AUTH_IS_REGISTRATION_ENABLED = true;
+              # Sign-in is Pocket ID's alone (as for mealie), so nobody can sign up
+              # with an email address on the public host. Registration stays on:
+              # it is what creates the account on a first Pocket ID login, and
+              # Pocket ID decides who that can be. The first account is the admin.
+              AUTH_PROVIDERS_EMAIL_IS_ENABLED = false;
+              AUTH_IS_REGISTRATION_ENABLED = true;
 
-          INGESTION_FOLDER_IS_ENABLED = true;
-          # Same languages as paperless. The tesseract CLI on the unit's PATH
-          # is used over tesseract.js, which would fetch them from a CDN.
-          DOCUMENTS_OCR_LANGUAGES = "deu,eng,bos";
-          # Cloudflare's own cap on request bodies; the default is 25 MiB.
-          DOCUMENT_STORAGE_MAX_UPLOAD_SIZE = 100 * 1024 * 1024;
+              INGESTION_FOLDER_IS_ENABLED = true;
+              # Same languages as paperless. The tesseract CLI on the unit's PATH
+              # is used over tesseract.js, which would fetch them from a CDN.
+              DOCUMENTS_OCR_LANGUAGES = "deu,eng,bos";
+              # Cloudflare's own cap on request bodies; the default is 25 MiB.
+              DOCUMENT_STORAGE_MAX_UPLOAD_SIZE = 100 * 1024 * 1024;
+            };
+            environmentFiles = [ config.sops.templates."papra.env".path ];
+          };
+
+          document-inbox.targets.papra = {
+            enable = inboxOrganization != null;
+            path = "${cfg.environment.INGESTION_FOLDER_ROOT_PATH}/${toString inboxOrganization}";
+            inherit (cfg) user group;
+          };
+
+          cloudflared.tunnels.${config.networking.hostName}.ingress =
+            lib.mkIf config.services.cloudflared.enable
+              [
+                {
+                  hostname = host;
+                  service = "http://localhost:${toString cfg.environment.PORT}";
+                }
+              ];
         };
-        environmentFiles = [ config.sops.templates."papra.env".path ];
-      };
 
-      document-inbox.targets.papra = {
-        enable = inboxOrganization != null;
-        path = "${cfg.environment.INGESTION_FOLDER_ROOT_PATH}/${toString inboxOrganization}";
-        inherit (cfg) user group;
-      };
+        systemd.services.papra = {
+          # paperless's build, so this costs nothing extra in the closure.
+          path = [ pkgs.unstable.tesseract ];
+          unitConfig.RequiresMountsFor = [
+            dataDir
+            cfg.environment.DOCUMENT_STORAGE_FILESYSTEM_ROOT
+            cfg.environment.INGESTION_FOLDER_ROOT_PATH
+          ];
+        };
+        # The database's directory; the module creates the document and
+        # ingestion roots itself.
+        systemd.tmpfiles.settings."10-papra-data".${dataDir}.d = {
+          inherit (cfg) user group;
+          mode = "0700";
+        };
 
-      cloudflared.tunnels.${config.networking.hostName}.ingress =
-        lib.mkIf config.services.cloudflared.enable
-          [
+        sops = {
+          secrets = {
+            "services/papra/auth-secret" = { };
+            "services/papra/client-id" = { };
+            "services/papra/client-secret" = { };
+          };
+          # Single quotes: systemd's EnvironmentFile would otherwise treat the
+          # JSON's double quotes as quoting and drop them.
+          templates."papra.env" = {
+            restartUnits = [ "papra.service" ];
+            content = ''
+              AUTH_SECRET=${config.sops.placeholder."services/papra/auth-secret"}
+              AUTH_PROVIDERS_CUSTOMS='${
+                builtins.toJSON [
+                  {
+                    # The client's callback URL in Pocket ID is
+                    # https://<host>/api/auth/oauth2/callback/pocket-id
+                    providerId = "pocket-id";
+                    providerName = "Pocket ID";
+                    type = "oidc";
+                    discoveryUrl = "https://id.arnaut.me/.well-known/openid-configuration";
+                    clientId = config.sops.placeholder."services/papra/client-id";
+                    clientSecret = config.sops.placeholder."services/papra/client-secret";
+                    scopes = [
+                      "openid"
+                      "profile"
+                      "email"
+                    ];
+                    pkce = true;
+                  }
+                ]
+              }'
+            '';
+          };
+        };
+      }
+
+      (lib.mkIf (cfg.databaseBackup.directory != null) (
+        let
+          inherit (cfg.databaseBackup) directory;
+          db = lib.removePrefix "file:" cfg.environment.DATABASE_URL;
+        in
+        {
+          assertions = [
             {
-              hostname = host;
-              service = "http://localhost:${toString cfg.environment.PORT}";
+              assertion = lib.hasPrefix "file:/" cfg.environment.DATABASE_URL;
+              message = "services.papra.databaseBackup needs a local SQLite DATABASE_URL (file:/...).";
             }
           ];
-    };
 
-    systemd.services.papra = {
-      # paperless's build, so this costs nothing extra in the closure.
-      path = [ pkgs.unstable.tesseract ];
-      unitConfig.RequiresMountsFor = [
-        dataDir
-        cfg.environment.DOCUMENT_STORAGE_FILESYSTEM_ROOT
-        cfg.environment.INGESTION_FOLDER_ROOT_PATH
-      ];
-    };
-    # The database's directory; the module creates the document and
-    # ingestion roots itself.
-    systemd.tmpfiles.settings."10-papra-data".${dataDir}.d = {
-      inherit (cfg) user group;
-      mode = "0700";
-    };
+          systemd.tmpfiles.settings."10-papra-backup".${directory}.d = {
+            inherit (cfg) user group;
+            mode = "0700";
+          };
 
-    sops = {
-      secrets = {
-        "services/papra/auth-secret" = { };
-        "services/papra/client-id" = { };
-        "services/papra/client-secret" = { };
-      };
-      # Single quotes: systemd's EnvironmentFile would otherwise treat the
-      # JSON's double quotes as quoting and drop them.
-      templates."papra.env" = {
-        restartUnits = [ "papra.service" ];
-        content = ''
-          AUTH_SECRET=${config.sops.placeholder."services/papra/auth-secret"}
-          AUTH_PROVIDERS_CUSTOMS='${
-            builtins.toJSON [
-              {
-                # The client's callback URL in Pocket ID is
-                # https://<host>/api/auth/oauth2/callback/pocket-id
-                providerId = "pocket-id";
-                providerName = "Pocket ID";
-                type = "oidc";
-                discoveryUrl = "https://id.arnaut.me/.well-known/openid-configuration";
-                clientId = config.sops.placeholder."services/papra/client-id";
-                clientSecret = config.sops.placeholder."services/papra/client-secret";
-                scopes = [
-                  "openid"
-                  "profile"
-                  "email"
-                ];
-                pkce = true;
-              }
-            ]
-          }'
-        '';
-      };
-    };
-  };
+          # SQLite's online backup, safe while papra writes; a copy that fails its
+          # integrity check never replaces the last good one.
+          systemd.services.papra-db-backup = {
+            description = "Copy Papra's database to ${directory}";
+            startAt = cfg.databaseBackup.onCalendar;
+            path = [ pkgs.sqlite ];
+            unitConfig.RequiresMountsFor = [
+              (dirOf db)
+              directory
+            ];
+            serviceConfig = {
+              Type = "oneshot";
+              User = cfg.user;
+              Group = cfg.group;
+              UMask = "0077";
+              ProtectSystem = "strict";
+              # The source's directory too: reading a WAL database touches -shm.
+              ReadWritePaths = [
+                (dirOf db)
+                directory
+              ];
+              ProtectHome = true;
+              PrivateTmp = true;
+              PrivateNetwork = true;
+              NoNewPrivileges = true;
+            };
+            script = ''
+              tmp=${directory}/db.sqlite.tmp
+              rm -f "$tmp"
+              sqlite3 ${db} ".backup '$tmp'"
+              [ "$(sqlite3 "$tmp" 'PRAGMA integrity_check')" = ok ]
+              mv -f "$tmp" ${directory}/db.sqlite
+            '';
+          };
+        }
+      ))
+    ]
+  );
 }

@@ -7,8 +7,11 @@
 {
   users.primaryUser = "mirza";
 
-  # Pulls sado's immich library nightly; see photo-backup.nix.
-  backups.photos.target.enable = true;
+  # Pulls sado's immich library and documents nightly; see pull-backups.nix.
+  backups = {
+    photos.target.enable = true;
+    documents.target.enable = true;
+  };
 
   system.tags = [
     "nas"
