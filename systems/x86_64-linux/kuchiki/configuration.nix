@@ -60,8 +60,16 @@
     };
     traefik.enable = true;
     homepage-dashboard.enable = true;
-    # bazarr only logs what a subtitle sync is doing at DEBUG level.
-    bazarr.environment.DYNACONF_GENERAL__DEBUG = false;
+    bazarr = {
+      # bazarr only logs what a subtitle sync is doing at DEBUG level.
+      environment.DYNACONF_GENERAL__DEBUG = false;
+      # Our fork, to try its alass sync engine on real data. It runs upstream's
+      # development branch, past the release's database schema; going back to
+      # pkgs.bazarr means restoring the data from before the switch.
+      # On unstable's bazarr, like the stock service: the host's older recipe
+      # unpacks a release zip with the UI prebuilt, and a git checkout has none.
+      package = pkgs.bazarr-fork.override { inherit (pkgs.unstable) bazarr; };
+    };
     media = {
       enable = true;
       services = true;

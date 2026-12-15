@@ -92,12 +92,20 @@ in
       # it belongs on whichever host runs bazarr. It reads its own small
       # `config.yaml` (`bazarr_url` and `bazarr_token`); nothing here generates
       # one, since the api key is not in sops.
-      environment.systemPackages = [ pkgs.bazarr-sync ];
+      # llm-subsync re-times one external sub against an embedded track by
+      # having an LLM pair up the lines; run it by hand for now.
+      environment.systemPackages = [
+        pkgs.bazarr-sync
+        pkgs.llm-subsync
+      ];
 
-      # systemd only takes strings; Dynaconf parses "true"/"false" back to bools.
-      systemd.services.bazarr.environment = lib.mapAttrs (
-        _: v: if lib.isBool v then lib.boolToString v else v
-      ) cfg.environment;
+      systemd.services.bazarr = {
+        # systemd only takes strings; Dynaconf parses "true"/"false" back to bools.
+        environment = lib.mapAttrs (_: v: if lib.isBool v then lib.boolToString v else v) cfg.environment;
+        # For the alass sync engine (`subsync.engine: alass`, our fork for now),
+        # which looks for alass-cli on PATH unless given a path in the settings.
+        path = [ pkgs.alass ];
+      };
     }
   );
 }
