@@ -48,7 +48,11 @@ in
     # Enable system-level shell program
     # This ensures the shell is added to /etc/shells and completions are linked
     programs = {
-      fish.enable = lib.mkIf (shell == "fish") true;
+      fish = lib.mkIf (shell == "fish") {
+        enable = true;
+        # Translate the env to fish at build time; foreign-env spawns bash twice per shell
+        useBabelfish = true;
+      };
       zsh.enable = lib.mkIf (shell == "zsh") true;
       # Note: nushell doesn't have programs.nushell.enable on Darwin yet
     };
