@@ -59,7 +59,7 @@ in
       ]
     ))
     (lib.mkIf config.programs.claude-code.enable {
-      programs.claude-code.plugins = [ claudePlugin ];
+      programs.claude-code.plugins.rtk = claudePlugin;
       home.file."${config.programs.claude-code.configDir}/rules/rtk.md".source = awareness;
     })
     (lib.mkIf config.programs.opencode.enable {

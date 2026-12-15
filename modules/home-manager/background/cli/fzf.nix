@@ -17,6 +17,8 @@ in
       enableBashIntegration = config.programs.bash.enable;
       enableFishIntegration = config.programs.fish.enable;
       enableZshIntegration = config.programs.zsh.enable;
+      # atuin owns Ctrl-R
+      historyWidget.command = "";
     };
 
     zsh = {
