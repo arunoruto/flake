@@ -27,5 +27,8 @@
       Clicking = lib.mkDefault true;
       TrackpadRightClick = lib.mkDefault true;
     };
+
+    # Screenshots (Cmd+Shift+3/4) go to the clipboard instead of a file
+    screencapture.target = lib.mkDefault "clipboard";
   };
 }
