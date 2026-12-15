@@ -1,0 +1,7 @@
+[mcp_servers.nixos]
+command = "nix"
+args = [
+    "run",
+    "nixpkgs#mcp-nixos",
+    "--",
+]
