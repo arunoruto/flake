@@ -145,6 +145,30 @@ in
         };
       }
 
+      # `sudo paperless-to-papra --help`: copies documents from paperless's
+      # nightly export into the inbox organization, keeping their metadata.
+      (lib.mkIf (inboxOrganization != null && config.services.paperless.exporter.enable) (
+        let
+          script = pkgs.writers.writePython3Bin "paperless-to-papra-unwrapped" {
+            flakeIgnore = [
+              "E501"
+              "W503"
+            ];
+          } (builtins.readFile ./paperless-to-papra.py);
+        in
+        {
+          environment.systemPackages = [
+            (pkgs.writeShellScriptBin "paperless-to-papra" ''
+              : "''${PAPERLESS_EXPORT_DIR:=${config.services.paperless.exporter.directory}}"
+              : "''${PAPRA_URL:=http://127.0.0.1:${toString cfg.environment.PORT}}"
+              : "''${PAPRA_ORGANIZATION:=${inboxOrganization}}"
+              export PAPERLESS_EXPORT_DIR PAPRA_URL PAPRA_ORGANIZATION
+              exec ${lib.getExe script} "$@"
+            '')
+          ];
+        }
+      ))
+
       (lib.mkIf (cfg.databaseBackup.directory != null) (
         let
           inherit (cfg.databaseBackup) directory;
