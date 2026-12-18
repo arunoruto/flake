@@ -124,14 +124,18 @@ from the store binary; pair a device with `codex remote-control pair`.
 Claude Code and Codex plugins, and the third-party skills, are installed and
 updated in the tools themselves, through their apps or CLIs, and the accounts
 sync them to every device. Nix does not install them into either tool. It keeps
-the intended set as a reference: `plugins.nix` (not imported) for plugins, and
-`ai.skillPackages`, which only OpenCode receives. Nothing syncs between these
+the intended set as a reference: `plugins.nix` for plugins, and
+`ai.skillPackages`, which only OpenCode receives. Claude Code gives plugins no
+runtime, so `claude` is wrapped with the interpreters its plugins call (node,
+bun): `ai.claudePlugins` holds `plugins.nix`'s shared list plus the plugins a
+host appends for itself (Telegram on madara), and `pluginRuntimes` in
+`claude-code.nix` maps each plugin to its packages. Nothing syncs between these
 sources, so an assistant asked to compare them reads all of them and reports
 what exists in one place but not in another.
 
 | Source | Where to read it |
 |---|---|
-| Nix: plugins (reference) | `modules/home-manager/background/cli/ai/plugins.nix` |
+| Nix: plugins (reference) | `modules/home-manager/background/cli/ai/plugins.nix`; host-only ones in that host's `ai.claudePlugins` |
 | Nix: packaged skills (reference, OpenCode) | `ai.skillPackages` in `modules/home-manager/background/cli/ai/skills/default.nix` |
 | Nix: own skills (all agents) | `ai.skills`: `.agents/skills/` and the skill folders next to `skills/default.nix` |
 | Claude account (synced) | `claude plugin list` (`…@synced`); `~/.claude/plugins/synced/*/manifest.json`; skills in `~/.claude/skills/synced/` |

@@ -27,6 +27,8 @@
   users.primaryUser = "mar";
 
   home-manager.users.${config.users.primaryUser} = {
+    # Installed in the app here only; brings bun (its MCP server's runtime).
+    ai.claudePlugins = [ "telegram@claude-plugins-official" ];
     programs = {
       # tapedeck remote client: `td` browses and plays sado's library.
       tapedeck.enable = true;
