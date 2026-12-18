@@ -1,4 +1,7 @@
-[mcp_servers.nixos]
+# Not named `nixos`: Codex merges project tables into the global ones, and the
+# Home Manager-written global `nixos` is a remote (url) server, so a stdio
+# `nixos` here fails the whole config ("url is not supported for stdio").
+[mcp_servers.mcp-nixos]
 command = "nix"
 args = [
     "run",
