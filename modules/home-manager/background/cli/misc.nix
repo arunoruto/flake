@@ -70,12 +70,13 @@
   };
 
   home.packages = lib.optionals config.hosts.development.enable (
-    (with pkgs; [
+    with pkgs;
+    [
       fx
       gping
-    ])
-    ++ (with pkgs.unstable; [
+      # From stable: unstable's devenv stopped building when libgit2 2.0
+      # landed there (2026-12), and 26.11 carries the same 2.4.0.
       devenv
-    ])
+    ]
   );
 }
