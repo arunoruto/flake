@@ -1,9 +1,4 @@
-{
-  lib,
-  pkgs,
-  config,
-  ...
-}:
+{ lib, ... }:
 {
   imports = [
     ./fingerprint.nix
@@ -21,11 +16,6 @@
     };
 
     polkit.enable = true;
-    sudo.package =
-      if (config.lib.tags.hasTag "desktop") then
-        pkgs.sudo.override { withInsults = true; }
-      else
-        pkgs.sudo;
   };
 
   # environment.systemPackages = with pkgs; [
