@@ -150,6 +150,11 @@
   # (sbctl enroll-keys -m) — see docs/iso.md.
   # boot.lanzaboote.enable = true;
 
+  # RGB control (RAM, motherboard, AIO, ...). The module runs the openrgb
+  # daemon and loads i2c-dev plus the SMBus driver its controllers sit on;
+  # motherboard defaults to "intel" (i2c-i801), correct for this Z370 board.
+  services.hardware.openrgb.enable = true;
+
   # Set system time
   time.hardwareClockInLocalTime = true;
 }
