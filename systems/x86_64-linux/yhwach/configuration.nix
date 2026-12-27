@@ -31,6 +31,14 @@
     # over D-Bus, instead of our own script guessing at the running session.
     loginManager = "sddm";
 
+    # With a device file for this PC, so Gaming Mode gets a GPU power limit (see
+    # the file for why it is missing otherwise).
+    manager.package = pkgs.steamos-manager.overrideAttrs (old: {
+      postInstall = old.postInstall + ''
+        install -D -m644 ${./steamos-manager.toml} "$out/share/steamos-manager/devices/yhwach.toml"
+      '';
+    });
+
     # The plugin loader is packaged in this repo (packages/top-level), so
     # pkgs.decky-loader resolves here even though nixpkgs has no such package.
     decky-loader = {

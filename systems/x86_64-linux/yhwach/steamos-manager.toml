@@ -1,0 +1,18 @@
+# Tells SteamOS Manager what this machine can do. It offers a GPU power limit
+# only on machines it has a device file for, matched by DMI, and a self-built PC
+# is in none of the files it ships.
+[[device]]
+dmi.sys_vendor = "System manufacturer"
+dmi.board_name = "PRIME Z370-P"
+device = "yhwach"
+variant = "yhwach"
+friendly_name = "yhwach"
+
+# Watts, from the RX 9060 XT's own power1_cap_min and power1_cap_max.
+[tdp_limit]
+method = "amdgpu_hwmon"
+range = { min = 127, max = 182 }
+
+# Left out because they fail on this card: gpu_performance (its manual clocks
+# need amdgpu overdrive, which is off) and gpu_power_profile (the active
+# profile's name is one the daemon does not know).
