@@ -155,6 +155,12 @@
   # motherboard defaults to "intel" (i2c-i801), correct for this Z370 board.
   services.hardware.openrgb.enable = true;
 
+  # NetworkManager runs the network here. facter.json would also declare every
+  # interface for scripted DHCP, which starts dhcpcd next to it (two leases on
+  # one port) and a network-addresses unit that fails while Wi-Fi is switched
+  # off, making every nixos-upgrade report failure.
+  hardware.facter.detected.dhcp.enable = false;
+
   # Set system time
   time.hardwareClockInLocalTime = true;
 }
