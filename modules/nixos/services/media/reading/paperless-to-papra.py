@@ -197,7 +197,9 @@ def ensure_select(papra, definitions, name, wanted):
             if papra.write(
                 "PUT",
                 f"/custom-properties/{definition['id']}",
-                {"options": options},
+                # The unchanged name rides along: Papra 26.8 answers an
+                # options-only update with a 500 ("No values to set").
+                {"name": definition["name"], "options": options},
             ):
                 definition = papra.request(
                     "GET", f"/custom-properties/{definition['id']}"
