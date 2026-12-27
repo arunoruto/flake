@@ -14,6 +14,32 @@ let
   # The organization whose ingestion folder the document inbox feeds. Its id
   # (org_...) is in the URL once it exists; until then nothing is fed.
   inherit (cfg) inboxOrganization;
+
+  # nixpkgs' tsx 4.23 leaves out its package.json, whose "imports" its loader
+  # now needs, so papra-migrate-up (the unit's ExecStartPre) dies with
+  # ERR_PACKAGE_IMPORT_NOT_DEFINED "#cjs-loader". Fixed on master by
+  # NixOS/nixpkgs#604914; until that reaches nixos-unstable, swap in a
+  # migrate-up run by a tsx that has it. Drops out by itself once it does.
+  papraPackage =
+    let
+      inherit (pkgs.unstable) papra tsx;
+      tsxFixed = (tsx.override { nodejs-slim_24 = pkgs.unstable.nodejs-slim_26; }).overrideAttrs (old: {
+        postInstall = (old.postInstall or "") + "cp package.json $out/lib/tsx/\n";
+      });
+    in
+    if lib.hasInfix "package.json}" tsx.installPhase then
+      papra
+    else
+      pkgs.symlinkJoin {
+        inherit (papra) name meta;
+        paths = [ papra ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          rm $out/bin/papra-migrate-up
+          makeWrapper ${lib.getExe tsxFixed} $out/bin/papra-migrate-up \
+            --add-flags ${papra}/lib/src/scripts/migrate-up.script.ts
+        '';
+      };
 in
 {
   options.services.papra.databaseBackup = {
@@ -49,7 +75,7 @@ in
       {
         services = {
           papra = {
-            package = lib.mkDefault pkgs.unstable.papra;
+            package = lib.mkDefault papraPackage;
             environment = {
               APP_BASE_URL = "https://${host}";
               # Reached only through the tunnel below.
