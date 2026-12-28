@@ -139,7 +139,10 @@
       # tapedeck's API (Subsonic apps, td remote). Avahi publishes wlo1's
       # address for sado.local too, and wlo1 isn't trusted: phones resolving
       # to it timed out. Same LAN as br0, so nothing new is exposed.
-      allowedTCPPorts = [ 8687 ];
+      allowedTCPPorts = [
+        1984 # go2rtc
+        8687 # syncthing
+      ];
     };
     interfaces = {
       br0.useDHCP = true;
@@ -182,14 +185,13 @@
     done
   '';
 
-  services.journald.settings.Journal = {
-    SystemMaxUse = "500M";
-    RuntimeMaxUse = "200M";
-    MaxRetentionSec = "2week";
-    MaxFileSec = "1day";
-  };
-
   services = {
+    journald.settings.Journal = {
+      SystemMaxUse = "500M";
+      RuntimeMaxUse = "200M";
+      MaxRetentionSec = "2week";
+      MaxFileSec = "1day";
+    };
     media = {
       enable = true;
       dataDir = "/mnt/flash/appdata";
@@ -513,6 +515,10 @@
       };
     };
     power-profiles-daemon.enable = false;
+    go2rtc = {
+      enable = true;
+      settings.streams.k2 = "webrtc:http://10.42.42.240:8000/call/webrtc_local#format=creality";
+    };
   };
 
   sops = {
