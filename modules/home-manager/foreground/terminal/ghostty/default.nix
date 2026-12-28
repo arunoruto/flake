@@ -14,15 +14,10 @@ let
   custom-config = "config-custom";
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 
-  # On Darwin, ghostty from nixpkgs doesn't work, so we use a fake package
-  # Users should install Ghostty manually via the official installer
-  ghosttyPackage =
-    if isDarwin then
-      pkgs.runCommand "ghostty-placeholder" {
-        meta.mainProgram = "ghostty";
-      } "mkdir -p $out/bin && touch $out/bin/ghostty"
-    else
-      pkgs.unstable.ghostty;
+  # On Darwin, ghostty from nixpkgs doesn't work: install the official app
+  # instead. With null, Home Manager only writes the config; it would otherwise
+  # run the package to validate it, and abort the activation if that fails.
+  ghosttyPackage = if isDarwin then null else pkgs.unstable.ghostty;
 in
 {
   programs.ghostty = {
@@ -47,12 +42,6 @@ in
       background-blur = 20;
       macos-option-as-alt = "left";
     };
-  };
-
-  # On Darwin, the bat syntax file doesn't exist in our placeholder package
-  # So we disable it to prevent activation errors
-  xdg.configFile."bat/syntaxes/ghostty.sublime-syntax" = lib.mkIf isDarwin {
-    enable = false;
   };
 
   xdg.configFile = {
