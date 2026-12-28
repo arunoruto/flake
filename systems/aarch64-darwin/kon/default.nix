@@ -45,7 +45,14 @@
     allowUsers = [ config.users.primaryUser ];
   };
 
-  homebrew.enable = true;
+  homebrew = {
+    enable = true;
+    casks = [
+      "caffeine"
+      "telegram"
+      "zoom"
+    ];
+  };
   # Everything here is native; without this, an Intel prefix wants Rosetta.
   nix-homebrew.enableRosetta = false;
 
