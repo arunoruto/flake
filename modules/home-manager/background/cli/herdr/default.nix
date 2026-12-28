@@ -17,6 +17,10 @@
           herdr =
             if ((osConfig != null) && (osConfig.networking.hostName == "madara")) then
               pkgs.custom.herdr
+            else if pkgs.stdenv.hostPlatform.isDarwin then
+              # From stable: unstable's zig 0.16 does not compile on darwin
+              # (2026-12), so its herdr is not in the binary cache either.
+              pkgs.herdr
             else
               pkgs.unstable.herdr;
         in
