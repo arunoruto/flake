@@ -141,7 +141,7 @@
       # to it timed out. Same LAN as br0, so nothing new is exposed.
       allowedTCPPorts = [
         1984 # go2rtc
-        8687 # syncthing
+        8687 # tapedeck
       ];
     };
     interfaces = {
