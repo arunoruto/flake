@@ -65,6 +65,12 @@ in
                 PAPERLESS_AI_LLM_MODEL = config.llm.default.model;
                 PAPERLESS_AI_LLM_API_KEY = "none";
                 PAPERLESS_AI_LLM_EMBEDDING_BACKEND = "huggingface";
+                # Splash lets other requests, such as Home Assistant's, go first.
+                # In extra_body because the OpenAI client rejects parameters it
+                # does not know; toJSON because settings takes no nested attrsets.
+                PAPERLESS_AI_LLM_EXTRA_PARAMS = builtins.toJSON {
+                  extra_body.priority = "background";
+                };
               };
               environmentFile = config.sops.templates."${paperless-oidc}".path;
             };
