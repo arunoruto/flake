@@ -142,7 +142,9 @@ def select(export, args):
             or tag_ids & set(fields.get("tags", []))
         ):
             chosen.append(doc)
-    return chosen
+    # Oldest first, so of several paperless copies of one file the original
+    # (usually the one with the metadata) is the one Papra's document gets.
+    return sorted(chosen, key=lambda d: d["pk"])
 
 
 def notes_text(entries):
@@ -242,7 +244,9 @@ def migrate(papra, export, chosen, directory):
         if names:
             properties[key] = ensure_select(papra, definitions, prop, names)
 
-    counts = {"uploaded": 0, "existing": 0, "failed": 0}
+    counts = {"uploaded": 0, "existing": 0, "duplicate": 0, "failed": 0}
+    # Papra keeps one document per file; which paperless document filled it.
+    claimed = {}
     for doc in chosen:
         fields = doc["fields"]
         title = fields["title"]
@@ -252,6 +256,12 @@ def migrate(papra, export, chosen, directory):
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             if digest != fields["checksum"]:
                 raise PapraError(f"{path.name} does not match its checksum")
+
+            if digest in claimed:
+                print(f"    same file as [{claimed[digest]}], skipped")
+                counts["duplicate"] += 1
+                continue
+            claimed[digest] = doc["pk"]
 
             existing = by_hash.get(digest)
             if existing:
@@ -290,6 +300,7 @@ def migrate(papra, export, chosen, directory):
             if changes:
                 print(f"    set {', '.join(changes)}")
                 papra.write("PATCH", f"/documents/{doc_id}", changes)
+                document.update(changes)
 
             have = {t["name"] for t in document.get("tags", [])}
             for tag_pk in fields.get("tags", []):
@@ -335,7 +346,8 @@ def migrate(papra, export, chosen, directory):
 
     print(
         f"\n{len(chosen)} selected: {counts['uploaded']} uploaded, "
-        f"{counts['existing']} already in Papra, {counts['failed']} failed."
+        f"{counts['existing']} already in Papra, "
+        f"{counts['duplicate']} copies of another, {counts['failed']} failed."
     )
     if papra.dry_run:
         print("Dry run: nothing was changed. Drop --dry-run to apply.")
