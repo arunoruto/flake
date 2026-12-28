@@ -14,10 +14,9 @@ let
   custom-config = "config-custom";
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 
-  # On Darwin, ghostty from nixpkgs doesn't work: install the official app
-  # instead. With null, Home Manager only writes the config; it would otherwise
-  # run the package to validate it, and abort the activation if that fails.
-  ghosttyPackage = if isDarwin then null else pkgs.unstable.ghostty;
+  # nixpkgs builds ghostty from source on Linux only; ghostty-bin is the
+  # official macOS app.
+  ghosttyPackage = if isDarwin then pkgs.unstable.ghostty-bin else pkgs.unstable.ghostty;
 in
 {
   programs.ghostty = {
@@ -41,6 +40,8 @@ in
 
       background-blur = 20;
       macos-option-as-alt = "left";
+      # The app is in the read-only Nix store, so it cannot update itself.
+      auto-update = lib.mkIf isDarwin "off";
     };
   };
 
