@@ -93,10 +93,21 @@ in
       # `config.yaml` (`bazarr_url` and `bazarr_token`); nothing here generates
       # one, since the api key is not in sops.
       # llm-subsync re-times one external sub against an embedded track by
-      # having an LLM pair up the lines; run it by hand for now.
+      # having an LLM pair up the lines; run it by hand for now. Its defaults
+      # are the shared model (llm.default); flags or LLM_SUBSYNC_* still win.
       environment.systemPackages = [
         pkgs.bazarr-sync
-        pkgs.llm-subsync
+        (pkgs.symlinkJoin {
+          inherit (pkgs.llm-subsync) name meta;
+          paths = [ pkgs.llm-subsync ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            wrapProgram $out/bin/llm-subsync \
+              --set-default LLM_SUBSYNC_PROVIDER openai \
+              --set-default LLM_SUBSYNC_BASE_URL ${config.llm.default.url} \
+              --set-default LLM_SUBSYNC_MODEL ${lib.escapeShellArg config.llm.default.model}
+          '';
+        })
       ];
 
       systemd.services.bazarr = {

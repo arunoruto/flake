@@ -19,12 +19,6 @@
     ./agents
   ];
 
-  options.programs.ollama.defaultPath = lib.mkOption {
-    type = lib.types.str;
-    default = "http://localhost:11434";
-    description = "The default URL for the Ollama CLI to connect to.";
-  };
-
   config = lib.mkMerge [
     (lib.mkIf config.hosts.development.enable {
       programs = {
@@ -32,7 +26,6 @@
         claude-code.enable = true;
         copilot-cli.enable = false;
         mcp.enable = true;
-        ollama.defaultPath = "http://madara.king-little.ts.net:11434/v1";
         opencode.enable = false;
         pi.enable = false;
       };
