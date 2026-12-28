@@ -208,6 +208,7 @@ Options defined by this flake (as opposed to upstream NixOS/HM options):
 | `hardware.facter.hardwareProfiles` | `systems/hardware-profiles.nix` | Read-only: which nixos-hardware `common/` profiles this host's facter report selected |
 | `foreground.enable` | `modules/home-manager/foreground/` | GUI-facing home config |
 | `theming.{enable,scheme,image}` | `modules/home-manager/theming/`, `modules/nixos/system/theming.nix` | Stylix scheme/wallpaper |
+| `llm.default.{url,model}` | `modules/nixos/services/ai/llm.nix` | The OpenAI-compatible endpoint and model services use (kon's Splash for now) |
 | `security.yubikey.*`, `programs.{latex,cachix}.enable`, `services.bosflix.*` | `modules/nixos/**` | Individual features, under the upstream namespace they belong to |
 
 NAS behaviour follows the `nas` tag, and the TPM2 stack is driven by the

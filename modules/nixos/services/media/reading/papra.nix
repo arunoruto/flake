@@ -98,6 +98,16 @@ in
               DOCUMENTS_OCR_LANGUAGES = "deu,eng,bos";
               # Cloudflare's own cap on request bodies; the default is 25 MiB.
               DOCUMENT_STORAGE_MAX_UPLOAD_SIZE = 100 * 1024 * 1024;
+
+              # Auto-tagging through the shared model (llm.default). Papra's
+              # OpenAI-compatible adapters only differ in their env prefix, so
+              # "openai" serves any such endpoint. Splash wants no key, but the
+              # client sends one, so any non-empty string does. Each organization
+              # still opts in under its settings.
+              AI_IS_ENABLED = true;
+              OPENAI_BASE_URL = config.llm.default.url;
+              OPENAI_API_KEY = "none";
+              AI_DEFAULT_MODEL = "openai://${config.llm.default.model}";
             };
             environmentFiles = [ config.sops.templates."papra.env".path ];
           };
