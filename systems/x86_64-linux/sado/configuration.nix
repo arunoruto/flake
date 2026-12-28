@@ -295,20 +295,6 @@
         PAPERLESS_TIKA_ENABLED = true;
         PAPERLESS_TIKA_ENDPOINT = "http://marvin-gw.sparrow-yo.ts.net:9998";
         PAPERLESS_TIKA_GOTENBERG_ENDPOINT = "http://marvin-gw.sparrow-yo.ts.net:3000";
-        # AI suggestions + document chat through Claude's OpenAI-compatible
-        # endpoint. Haiku because paperless forces its tool call, which Opus 5.5
-        # and Sonnet 5.5 reject; temperature 1 because llama-index sends 0.1,
-        # which current Claude models reject. Key lives in the env template below.
-        PAPERLESS_AI_ENABLED = true;
-        PAPERLESS_AI_LLM_BACKEND = "openai-like";
-        PAPERLESS_AI_LLM_ENDPOINT = "https://api.anthropic.com/v1/";
-        PAPERLESS_AI_LLM_MODEL = "claude-haiku-5-5";
-        PAPERLESS_AI_LLM_EXTRA_PARAMS = builtins.toJSON {
-          temperature = 1;
-          max_tokens = 8192;
-        };
-        # Anthropic has no embeddings API; MiniLM runs locally for RAG/chat.
-        PAPERLESS_AI_LLM_EMBEDDING_BACKEND = "huggingface";
       };
     };
     # On trial next to paperless, at papra.arnaut.me (Pocket ID sign-in).
@@ -534,16 +520,11 @@
         owner = config.services.tapedeck.user;
         restartUnits = [ "tapedeck.service" ];
       };
-      "services/paperless/anthropic-api-key" = { };
       # Read before users are created, for hashedPasswordFile.
       "services/document-inbox/scanner-password-hash".neededForUsers = true;
     };
     templates."beszel-agent.env".content = ''
       TOKEN=${config.sops.placeholder."tokens/beszel-ws"}
-    '';
-    # Appended to paperless's environmentFile (template content merges as lines).
-    templates."pocket-id-config.env".content = ''
-      PAPERLESS_AI_LLM_API_KEY=${config.sops.placeholder."services/paperless/anthropic-api-key"}
     '';
   };
 }

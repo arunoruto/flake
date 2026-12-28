@@ -54,6 +54,17 @@ in
                 PAPERLESS_APPS = lib.mkDefault "allauth.socialaccount.providers.openid_connect";
                 PAPERLESS_ALLOWED_HOSTS = lib.concatStringsSep "," hosts;
                 PAPERLESS_CSRF_TRUSTED_ORIGINS = lib.concatMapStringsSep "," (h: "https://${h}") hosts;
+
+                # AI suggestions (title, tags, correspondent, type, dates) and
+                # document chat from the shared model (llm.default). Splash
+                # serves no embeddings, so MiniLM runs locally for chat's
+                # retrieval.
+                PAPERLESS_AI_ENABLED = true;
+                PAPERLESS_AI_LLM_BACKEND = "openai-like";
+                PAPERLESS_AI_LLM_ENDPOINT = config.llm.default.url;
+                PAPERLESS_AI_LLM_MODEL = config.llm.default.model;
+                PAPERLESS_AI_LLM_API_KEY = "none";
+                PAPERLESS_AI_LLM_EMBEDDING_BACKEND = "huggingface";
               };
               environmentFile = config.sops.templates."${paperless-oidc}".path;
             };
