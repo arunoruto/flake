@@ -76,6 +76,11 @@ shift
 # 8. Run nix-update, fetching it when the shell doesn't provide one
 NIX_UPDATE=(nix-update)
 command -v nix-update >/dev/null || NIX_UPDATE=(nix run nixpkgs#nix-update --)
+# GitHub's API allows few requests without a token; nix-update only takes one
+# from the environment.
+if [[ -z "${GITHUB_TOKEN:-}" ]] && TOKEN=$(gh auth token 2>/dev/null); then
+    export GITHUB_TOKEN="$TOKEN"
+fi
 "${NIX_UPDATE[@]}" "$PREFIX" \
         --flake \
         "${UPDATE_ARGS[@]}" \

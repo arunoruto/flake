@@ -197,19 +197,8 @@ in
       #   '';
       # })
     ];
-    sessionVariables =
-      let
-        # token = builtins.readFile (
-        #   pkgs.runCommand "github-auth-token" { } ''
-        #     ${lib.getExe config.programs.gh.package} auth token > $out
-        #   ''
-        # );
-        token = "$(${lib.getExe config.programs.gh.package} auth token)";
-      in
-      {
-        GH_AUTH_TOKEN = "${token}";
-        GITHUB_TOKEN = "${token}";
-      };
+    # No GITHUB_TOKEN here: gh's token expires and gh renews it, but a copy in
+    # the environment stays as it was and takes precedence in gh.
     file.".config/git/template".text = ''
 
       # feat: ✨ 
