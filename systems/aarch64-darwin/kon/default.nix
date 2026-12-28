@@ -28,6 +28,7 @@
     tailnetNames = [
       "kon"
       "kon.sparrow-yo.ts.net"
+      "100.89.114.85" # for devices that do not use Tailscale's DNS
     ];
   };
 

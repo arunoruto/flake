@@ -46,12 +46,14 @@ in
       example = [
         "myhost"
         "myhost.my-tailnet.ts.net"
+        "100.64.0.1"
       ];
       description = ''
-        This machine's names on the tailnet. When set, the Tailscale app
-        forwards `port` to Splash, which answers to these names. The local
-        network still cannot connect, but every device the tailnet's access
-        rules let through can, without a password.
+        This machine's names on the tailnet, and its tailnet IP address if
+        clients use that: Splash refuses any it is not told about. When set, the
+        Tailscale app forwards `port` to Splash. The local network still cannot
+        connect, but every device the tailnet's access rules let through can,
+        without a password.
       '';
     };
 
