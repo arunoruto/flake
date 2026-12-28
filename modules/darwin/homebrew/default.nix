@@ -34,10 +34,6 @@
       # casks = config.darwin.homebrew.casks;
       casks = [ "font-fira-code" ];
       brews = [ "libusb" ];
-      masApps = lib.optionalAttrs config.services.tailscale.enable {
-        Tailscale = 1475387142;
-        # FluffyChat = 1551469600;
-      };
       user = lib.mkDefault config.users.primaryUser;
     };
   };
