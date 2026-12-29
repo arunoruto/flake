@@ -35,7 +35,10 @@ in
         "alt+h=previous_tab"
         "alt+l=next_tab"
       ];
-      config-file = "${custom-config}";
+      # The full path: Home Manager's check resolves the config's symlink and
+      # would look for a relative one in /nix/store. "?" makes it optional, as it
+      # is a link into the flake checkout, which not every machine has.
+      config-file = "?${config.xdg.configHome}/ghostty/${custom-config}";
       # custom-shader = "${shaders}/bloom.glsl";
 
       background-blur = 20;
