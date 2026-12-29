@@ -11,17 +11,16 @@
   ];
 
   # System packages
-  environment.systemPackages =
-    (with pkgs; [
-      direnv
-      helix
-      iproute2mac
-      nh
-      git-quill
-    ])
-    ++ (with pkgs.unstable; [
-      devenv
-    ]);
+  environment.systemPackages = with pkgs; [
+    direnv
+    # Not from unstable: there it fails to compile against libgit2 2.0, until
+    # the fix for NixOS/nixpkgs#606560 reaches nixos-unstable.
+    devenv
+    helix
+    iproute2mac
+    nh
+    git-quill
+  ];
 
   # Primary user configuration (shared between NixOS and Darwin)
   users.primaryUser = "mirza";
