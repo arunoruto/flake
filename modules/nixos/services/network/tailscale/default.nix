@@ -27,6 +27,17 @@
         peers will use them.
       '';
     };
+
+    servePorts = lib.mkOption {
+      type = lib.types.listOf lib.types.port;
+      default = [ ];
+      example = [ 3000 ];
+      description = ''
+        Loopback ports to offer to the tailnet, and only there, as
+        `https://<host>.<tailnet>.ts.net:<port>`. For services that must not be
+        reachable from the LAN, which the firewall of some hosts trusts.
+      '';
+    };
   };
 
   config =
@@ -148,6 +159,32 @@
               done
             '';
           };
+
+        tailscale-serve-ports = lib.mkIf (cfg.servePorts != [ ]) {
+          description = "Offer loopback services to the tailnet";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "tailscaled.service" ];
+          after = [
+            "tailscaled.service"
+            "tailscaled-set.service"
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            # `serve` fails for as long as tailscaled is not connected.
+            Restart = "on-failure";
+            RestartSec = 10;
+            TimeoutStartSec = 60;
+          };
+          script = lib.concatMapStrings (port: ''
+            ${lib.getExe cfg.package} serve --bg --https=${toString port} http://127.0.0.1:${toString port}
+          '') cfg.servePorts;
+          # tailscaled remembers what it serves, so a removed port has to be
+          # switched off.
+          preStop = lib.concatMapStrings (port: ''
+            ${lib.getExe cfg.package} serve --https=${toString port} off || true
+          '') cfg.servePorts;
+        };
 
         # Deploys arrive over the tailnet, so restarting tailscaled inside the
         # activation kills the SSH session driving it; colmena then reports
