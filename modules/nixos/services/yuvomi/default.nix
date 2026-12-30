@@ -28,13 +28,6 @@
       }
 
       (lib.mkIf (config.services.yuvomi.publicHost != null) {
-        assertions = [
-          {
-            assertion = config.services.yuvomi.settings.OIDC_CLIENT_ID or "" != "";
-            message = "services.yuvomi.publicHost needs settings.OIDC_CLIENT_ID, or sign-in falls back to passwords.";
-          }
-        ];
-
         services.yuvomi = {
           settings = {
             BASE_URL = "https://${config.services.yuvomi.publicHost}";
@@ -46,7 +39,16 @@
           };
           secretFiles.OIDC_CLIENT_SECRET = config.sops.secrets."services/yuvomi/client-secret".path;
         };
-        sops.secrets."services/yuvomi/client-secret".restartUnits = [ "yuvomi.service" ];
+        sops.secrets = {
+          "services/yuvomi/client-id" = { };
+          "services/yuvomi/client-secret".restartUnits = [ "yuvomi.service" ];
+        };
+        # Yuvomi has no OIDC_CLIENT_ID_FILE.
+        sops.templates."yuvomi.env" = {
+          content = "OIDC_CLIENT_ID=${config.sops.placeholder."services/yuvomi/client-id"}";
+          restartUnits = [ "yuvomi.service" ];
+        };
+        systemd.services.yuvomi.serviceConfig.EnvironmentFile = config.sops.templates."yuvomi.env".path;
 
         services.cloudflared.tunnels.${config.networking.hostName}.ingress =
           lib.mkIf config.services.cloudflared.enable

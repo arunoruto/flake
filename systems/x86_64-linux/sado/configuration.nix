@@ -223,13 +223,10 @@
         localPort = 41080;
       };
       # On the tailnet but not on the LAN, which br0 trusts. Leave
-      # SESSION_SECURE and BICHON_PUBLIC_URL alone: with HTTPS in them, the apps
-      # send HSTS, and browsers then refuse every plain-HTTP service on this
-      # host name, whatever its port.
-      servePorts = [
-        config.services.yuvomi.settings.PORT
-        config.services.bichon.settings.BICHON_HTTP_PORT
-      ];
+      # BICHON_PUBLIC_URL alone, and do not add yuvomi: with HTTPS in their
+      # settings, the apps send HSTS, and browsers then refuse every plain-HTTP
+      # service on this host name, whatever its port.
+      servePorts = [ config.services.bichon.settings.BICHON_HTTP_PORT ];
     };
     stump.enable = true;
     mayberry = {
@@ -336,13 +333,11 @@
         hashedPasswordFile = config.sops.secrets."services/document-inbox/scanner-password-hash".path;
       };
     };
-    # Family planner, on the tailnet only for now (tailscale.servePorts). Whoever
-    # opens /setup first becomes the admin, so create that account before
-    # publishing it with the two lines below; see docs/yuvomi.md.
+    # Family planner, published through the tunnel with Pocket ID as sign-in; see
+    # docs/yuvomi.md.
     yuvomi = {
       enable = true;
-      # publicHost = "family.${config.services.cloudflared.defaultDomain}";
-      # settings.OIDC_CLIENT_ID = "";
+      publicHost = "family.${config.services.cloudflared.defaultDomain}";
       # In the dataset that is pulled off-site.
       settings.BACKUP_DIR = "/mnt/flash/documents/backups/yuvomi";
     };

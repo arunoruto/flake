@@ -18,22 +18,18 @@
 The database and its copies cannot be read without the key. Do not change it in
 sops: Yuvomi refuses to start with a key that does not match the database.
 
+Yuvomi is published at <https://family.arnaut.me>, through sado's tunnel and with
+Pocket ID as sign-in.
+
 ## First start
 
-Whoever opens `/setup` first becomes the admin, so Yuvomi starts out without
-`publicHost`. It listens on loopback, and `services.tailscale.servePorts` offers
-it to the tailnet. Create the admin right after deploying.
+Whoever opens `/setup` first becomes the admin, with a password: Yuvomi cannot
+create the first account through Pocket ID, nor take the admin role from one of
+its groups. On a new installation, start without `publicHost`, with Yuvomi's port
+in `services.tailscale.servePorts`, and create the admin right after deploying:
 
-1. Deploy, then check it on sado:
-
-   ```sh
-   systemctl status yuvomi
-   curl http://127.0.0.1:3000/readyz    # {"status":"ready"}
-   ```
-
-2. Create the admin at `https://sado.sparrow-yo.ts.net:3000/setup`. Give the
-   account the email address it has in Pocket ID.
-3. `curl http://127.0.0.1:3000/api/v1/version` must now say
+1. Create the admin at `https://sado.sparrow-yo.ts.net:3000/setup`.
+2. `curl http://127.0.0.1:3000/api/v1/version` must now say
    `"setup_required":false`. Do not go on before it does.
 
 ## Publishing it
@@ -42,16 +38,18 @@ it to the tailnet. Create the admin right after deploying.
    `https://family.arnaut.me/api/v1/auth/oidc/callback`. Restrict it to the
    people who should get in: Yuvomi creates an account for anyone who can sign
    in.
-2. Add its secret to `secrets/secrets.yaml` (`just secrets`) as
-   `services/yuvomi/client-secret`.
-3. In sado's configuration, set `services.yuvomi.publicHost` and
-   `services.yuvomi.settings.OIDC_CLIENT_ID`, and take Yuvomi's port out of
-   `services.tailscale.servePorts`. Yuvomi then sends HSTS, which would make
-   browsers refuse the plain-HTTP services on sado's tailnet name.
-4. In Cloudflare, add a proxied CNAME `family` to sado's tunnel, like the one
+2. Add its ID and secret to `secrets/secrets.yaml` (`just secrets`) as
+   `services/yuvomi/client-id` and `services/yuvomi/client-secret`.
+3. In Cloudflare, add a proxied CNAME `family` to sado's tunnel, like the one
    for `recipe`.
-5. Deploy and sign in with Pocket ID as the admin. That links the account by
-   its email address, and switches password sign-in off from then on.
+4. In sado's configuration, set `services.yuvomi.publicHost`, and take Yuvomi's
+   port out of `services.tailscale.servePorts`. Yuvomi then sends HSTS, which
+   would make browsers refuse the plain-HTTP services on sado's tailnet name.
+5. Deploy, sign in as the admin **with the password**, and choose "Link SSO
+   account" under Settings → Account. That switches password sign-in off. Signing
+   in with Pocket ID before linking can create a second, ordinary account.
+
+Everyone else signs in with Pocket ID and gets a member account.
 
 If Pocket ID is down, set `services.yuvomi.settings.AUTH_ALLOW_PASSWORD_LOGIN`
 to `lib.mkForce true` to get back in with the password.
