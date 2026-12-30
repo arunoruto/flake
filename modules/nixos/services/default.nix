@@ -15,6 +15,7 @@
     ./tuning
     ./virtualization
 
+    ./bichon
     ./gatus.nix
     ./github-runner.nix
     ./harmonia.nix
