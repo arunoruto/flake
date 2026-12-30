@@ -8,6 +8,9 @@
   nodes.machine = {
     imports = [ ./module.nix ];
 
+    # Bichon shuts down with less than 1 GiB free, which is the default disk size.
+    virtualisation.diskSize = 4096;
+
     # Test only: this ends up in the Nix store, which a real secret must not.
     environment.etc."bichon-encrypt-password" = {
       text = "0123456789abcdef0123456789abcdef";
