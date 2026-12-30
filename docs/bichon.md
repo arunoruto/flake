@@ -24,6 +24,10 @@ one.
 
 There is no off-site copy, as the mail is still in the mailboxes.
 
+Bichon stops itself when less than 1 GiB is free. That counts as a clean exit, so
+systemd neither restarts it nor reports it as failed: free some space, then run
+`systemctl start bichon`.
+
 ## First start
 
 The account `admin` starts with a publicly known password, which can do nothing
