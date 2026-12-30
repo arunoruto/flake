@@ -18,7 +18,8 @@ passwords.
 
 The encryption password only protects the stored mailbox credentials. **The
 mail itself is stored unencrypted**, and with it every login code and password
-reset link that was ever sent. That is why Bichon listens on loopback only. Do
+reset link that was ever sent. That is why Bichon listens on loopback only, and
+`services.tailscale.servePorts` offers it to the tailnet but not to the LAN. Do
 not change the password in sops: the credentials cannot be read with another
 one.
 
@@ -31,7 +32,8 @@ systemd neither restarts it nor reports it as failed: free some space, then run
 ## First start
 
 The account `admin` starts with a publicly known password, which can do nothing
-but set a new one.
+but set a new one. Do this right after deploying: until then, anyone on the
+tailnet could.
 
 1. Deploy, then check it on sado:
 
@@ -40,9 +42,8 @@ but set a new one.
    curl http://127.0.0.1:15630/healthz    # ok
    ```
 
-2. Forward the port with `ssh -L 15630:127.0.0.1:15630 sado`, sign in at
-   `http://localhost:15630` as `admin` with `admin@bichon`, and set a new
-   password.
+2. Sign in at `https://sado.sparrow-yo.ts.net:15630` as `admin` with
+   `admin@bichon`, and set a new password.
 
 ## Adding a mailbox
 
@@ -63,7 +64,7 @@ Limit the start date and the folders if the whole history is not needed.
 Create a user of its own with the global role `member`, give it the account role
 `account_viewer` on the mailboxes it may read, and create the API token for that
 user. A token of the admin could also delete mail and change accounts. The API
-is described at `http://localhost:15630/api-docs/swagger`.
+is described at `https://sado.sparrow-yo.ts.net:15630/api-docs/swagger`.
 
 New mail becomes searchable up to a minute after it was fetched, because the
 index is written once a minute. Filter by `ingest_since`, not by the date of the

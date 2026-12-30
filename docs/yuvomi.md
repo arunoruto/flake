@@ -20,8 +20,9 @@ sops: Yuvomi refuses to start with a key that does not match the database.
 
 ## First start
 
-Whoever opens `/setup` first becomes the admin, so Yuvomi starts out on
-loopback only, without `publicHost`.
+Whoever opens `/setup` first becomes the admin, so Yuvomi starts out without
+`publicHost`. It listens on loopback, and `services.tailscale.servePorts` offers
+it to the tailnet. Create the admin right after deploying.
 
 1. Deploy, then check it on sado:
 
@@ -30,9 +31,8 @@ loopback only, without `publicHost`.
    curl http://127.0.0.1:3000/readyz    # {"status":"ready"}
    ```
 
-2. Forward the port with `ssh -L 3000:127.0.0.1:3000 sado` and create the admin
-   at `http://localhost:3000/setup`. Give the account the email address it has
-   in Pocket ID.
+2. Create the admin at `https://sado.sparrow-yo.ts.net:3000/setup`. Give the
+   account the email address it has in Pocket ID.
 3. `curl http://127.0.0.1:3000/api/v1/version` must now say
    `"setup_required":false`. Do not go on before it does.
 
@@ -45,7 +45,9 @@ loopback only, without `publicHost`.
 2. Add its secret to `secrets/secrets.yaml` (`just secrets`) as
    `services/yuvomi/client-secret`.
 3. In sado's configuration, set `services.yuvomi.publicHost` and
-   `services.yuvomi.settings.OIDC_CLIENT_ID`.
+   `services.yuvomi.settings.OIDC_CLIENT_ID`, and take Yuvomi's port out of
+   `services.tailscale.servePorts`. Yuvomi then sends HSTS, which would make
+   browsers refuse the plain-HTTP services on sado's tailnet name.
 4. In Cloudflare, add a proxied CNAME `family` to sado's tunnel, like the one
    for `recipe`.
 5. Deploy and sign in with Pocket ID as the admin. That links the account by

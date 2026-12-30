@@ -216,10 +216,20 @@
         }
       ];
     };
-    tailscale.tsidp = {
-      enable = false;
-      port = 41443;
-      localPort = 41080;
+    tailscale = {
+      tsidp = {
+        enable = false;
+        port = 41443;
+        localPort = 41080;
+      };
+      # On the tailnet but not on the LAN, which br0 trusts. Leave
+      # SESSION_SECURE and BICHON_PUBLIC_URL alone: with HTTPS in them, the apps
+      # send HSTS, and browsers then refuse every plain-HTTP service on this
+      # host name, whatever its port.
+      servePorts = [
+        config.services.yuvomi.settings.PORT
+        config.services.bichon.settings.BICHON_HTTP_PORT
+      ];
     };
     stump.enable = true;
     mayberry = {
@@ -326,9 +336,9 @@
         hashedPasswordFile = config.sops.secrets."services/document-inbox/scanner-password-hash".path;
       };
     };
-    # Family planner, on http://127.0.0.1:3000 only for now. Whoever opens
-    # /setup first becomes the admin, so create that account before publishing
-    # it with the two lines below; see docs/yuvomi.md.
+    # Family planner, on the tailnet only for now (tailscale.servePorts). Whoever
+    # opens /setup first becomes the admin, so create that account before
+    # publishing it with the two lines below; see docs/yuvomi.md.
     yuvomi = {
       enable = true;
       # publicHost = "family.${config.services.cloudflared.defaultDomain}";
@@ -337,10 +347,14 @@
       settings.BACKUP_DIR = "/mnt/flash/documents/backups/yuvomi";
     };
     # Collects the mailboxes, read-only, so that an automation can read mail
-    # through its API without holding a mailbox password. Stays on loopback,
-    # http://127.0.0.1:15630: it holds every mail in the clear. See
+    # through its API without holding a mailbox password. On the tailnet only
+    # (tailscale.servePorts): it holds every mail in the clear. See
     # docs/bichon.md for the first sign-in.
-    bichon.enable = true;
+    bichon = {
+      enable = true;
+      # tailscaled, which passes on the address of the real client.
+      settings.BICHON_TRUSTED_PROXIES = "127.0.0.1";
+    };
     # Replaced by tapedeck below, which fetches the same ListenBrainz
     # playlists into its own library.
     explo.enable = false;
