@@ -326,6 +326,16 @@
         hashedPasswordFile = config.sops.secrets."services/document-inbox/scanner-password-hash".path;
       };
     };
+    # Family planner, on http://127.0.0.1:3000 only for now. Whoever opens
+    # /setup first becomes the admin, so create that account before publishing
+    # it with the two lines below; see docs/yuvomi.md.
+    yuvomi = {
+      enable = true;
+      # publicHost = "family.${config.services.cloudflared.defaultDomain}";
+      # settings.OIDC_CLIENT_ID = "";
+      # In the dataset that is pulled off-site.
+      settings.BACKUP_DIR = "/mnt/flash/documents/backups/yuvomi";
+    };
     # Replaced by tapedeck below, which fetches the same ListenBrainz
     # playlists into its own library.
     explo.enable = false;
