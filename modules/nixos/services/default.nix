@@ -20,6 +20,7 @@
     ./harmonia.nix
     ./ssh.nix
     ./sure.nix
+    ./yuvomi
   ];
 
   services = {
