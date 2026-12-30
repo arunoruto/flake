@@ -336,6 +336,11 @@
       # In the dataset that is pulled off-site.
       settings.BACKUP_DIR = "/mnt/flash/documents/backups/yuvomi";
     };
+    # Collects the mailboxes, read-only, so that an automation can read mail
+    # through its API without holding a mailbox password. Stays on loopback,
+    # http://127.0.0.1:15630: it holds every mail in the clear. See
+    # docs/bichon.md for the first sign-in.
+    bichon.enable = true;
     # Replaced by tapedeck below, which fetches the same ListenBrainz
     # playlists into its own library.
     explo.enable = false;
