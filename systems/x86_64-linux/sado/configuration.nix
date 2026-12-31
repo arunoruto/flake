@@ -341,6 +341,7 @@
       environment = {
         # In the dataset that is pulled off-site.
         BACKUP_DIR = "/mnt/flash/documents/backups/yuvomi";
+        MODULES_ALLOW_WEB_INSTALL = true;
       };
     };
     # Collects the mailboxes, read-only, so that an automation can read mail
