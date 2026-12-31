@@ -11,10 +11,18 @@
       text = "0123456789abcdef0123456789abcdef0123456789abcdef";
       mode = "0400";
     };
+    environment.etc."yuvomi.env" = {
+      text = "LOG_LEVEL=debug";
+      mode = "0400";
+    };
 
     services.yuvomi = {
       enable = true;
-      settings.DOCUMENT_STORAGE_LOCAL_ENABLED = true;
+      environment = {
+        DOCUMENT_STORAGE_LOCAL_ENABLED = true;
+        LOG_LEVEL = "warn";
+      };
+      environmentFile = "/etc/yuvomi.env";
       secretFiles.SESSION_SECRET = "/etc/yuvomi-session-secret";
     };
   };
@@ -40,6 +48,12 @@
     with subtest("takes the session secret from the credential, generates the database key"):
         machine.fail(f"test -e {state}/.secrets/SESSION_SECRET")
         machine.succeed(f"test -s {state}/.secrets/DB_ENCRYPTION_KEY")
+
+    with subtest("the environment file takes precedence, null variables are not set"):
+        pid = machine.succeed("systemctl show --property MainPID --value yuvomi.service").strip()
+        env = machine.succeed(f"tr '\\0' '\\n' < /proc/{pid}/environ").splitlines()
+        assert "LOG_LEVEL=debug" in env, env
+        assert not any(line.startswith("OIDC_ISSUER=") for line in env), env
 
     with subtest("the database is encrypted and private"):
         machine.fail(f"head -c 15 {state}/yuvomi.db | grep -aF 'SQLite format 3'")

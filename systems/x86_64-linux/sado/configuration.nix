@@ -226,7 +226,7 @@
       # BICHON_PUBLIC_URL alone, and do not add yuvomi: with HTTPS in their
       # settings, the apps send HSTS, and browsers then refuse every plain-HTTP
       # service on this host name, whatever its port.
-      servePorts = [ config.services.bichon.settings.BICHON_HTTP_PORT ];
+      servePorts = [ config.services.bichon.environment.BICHON_HTTP_PORT ];
     };
     stump.enable = true;
     mayberry = {
@@ -338,8 +338,10 @@
     yuvomi = {
       enable = true;
       publicHost = "family.${config.services.cloudflared.defaultDomain}";
-      # In the dataset that is pulled off-site.
-      settings.BACKUP_DIR = "/mnt/flash/documents/backups/yuvomi";
+      environment = {
+        # In the dataset that is pulled off-site.
+        BACKUP_DIR = "/mnt/flash/documents/backups/yuvomi";
+      };
     };
     # Collects the mailboxes, read-only, so that an automation can read mail
     # through its API without holding a mailbox password. On the tailnet only
@@ -348,7 +350,7 @@
     bichon = {
       enable = true;
       # tailscaled, which passes on the address of the real client.
-      settings.BICHON_TRUSTED_PROXIES = "127.0.0.1";
+      environment.BICHON_TRUSTED_PROXIES = "127.0.0.1";
     };
     # Replaced by tapedeck below, which fetches the same ListenBrainz
     # playlists into its own library.

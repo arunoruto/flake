@@ -12,7 +12,7 @@
     services.bichon = {
       # 2.4.5 stopped storing API tokens in plain text; stable is older.
       package = lib.mkDefault pkgs.unstable.bichon;
-      settings.BICHON_ROOT_DIR = lib.mkIf config.services.media.enable "${config.services.media.dataDir}/bichon";
+      environment.BICHON_ROOT_DIR = lib.mkIf config.services.media.enable "${config.services.media.dataDir}/bichon";
       encryptPasswordFile = config.sops.secrets."services/bichon/encrypt-password".path;
     };
     sops.secrets."services/bichon/encrypt-password" = { };

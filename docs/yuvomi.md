@@ -51,7 +51,7 @@ in `services.tailscale.servePorts`, and create the admin right after deploying:
 
 Everyone else signs in with Pocket ID and gets a member account.
 
-If Pocket ID is down, set `services.yuvomi.settings.AUTH_ALLOW_PASSWORD_LOGIN`
+If Pocket ID is down, set `services.yuvomi.environment.AUTH_ALLOW_PASSWORD_LOGIN`
 to `lib.mkForce true` to get back in with the password.
 
 ## Updates and rollbacks

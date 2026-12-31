@@ -29,7 +29,7 @@
 
       (lib.mkIf (config.services.yuvomi.publicHost != null) {
         services.yuvomi = {
-          settings = {
+          environment = {
             BASE_URL = "https://${config.services.yuvomi.publicHost}";
             SESSION_SECURE = true;
             OIDC_ISSUER = "https://id.arnaut.me";
@@ -38,6 +38,7 @@
             AUTH_ALLOW_PASSWORD_LOGIN = false;
           };
           secretFiles.OIDC_CLIENT_SECRET = config.sops.secrets."services/yuvomi/client-secret".path;
+          environmentFile = config.sops.templates."yuvomi.env".path;
         };
         sops.secrets = {
           "services/yuvomi/client-id" = { };
@@ -48,14 +49,13 @@
           content = "OIDC_CLIENT_ID=${config.sops.placeholder."services/yuvomi/client-id"}";
           restartUnits = [ "yuvomi.service" ];
         };
-        systemd.services.yuvomi.serviceConfig.EnvironmentFile = config.sops.templates."yuvomi.env".path;
 
         services.cloudflared.tunnels.${config.networking.hostName}.ingress =
           lib.mkIf config.services.cloudflared.enable
             [
               {
                 hostname = config.services.yuvomi.publicHost;
-                service = "http://localhost:${toString config.services.yuvomi.settings.PORT}";
+                service = "http://localhost:${toString config.services.yuvomi.environment.PORT}";
               }
             ];
       })
