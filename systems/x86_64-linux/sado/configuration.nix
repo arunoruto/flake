@@ -344,6 +344,9 @@
         MODULES_ALLOW_WEB_INSTALL = true;
       };
     };
+    # Sends summaries of what is in Yuvomi over Telegram. See docs/hermes.md for
+    # what it may do.
+    hermes-agent.enable = true;
     # Collects the mailboxes, read-only, so that an automation can read mail
     # through its API without holding a mailbox password. On the tailnet only
     # (tailscale.servePorts): it holds every mail in the clear. See

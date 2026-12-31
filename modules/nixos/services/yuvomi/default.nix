@@ -32,6 +32,8 @@
           environment = {
             BASE_URL = "https://${config.services.yuvomi.publicHost}";
             SESSION_SECURE = true;
+            # Otherwise the MCP endpoint calls the API through the tunnel.
+            MCP_INTERNAL_BASE_URL = "http://127.0.0.1:${toString config.services.yuvomi.environment.PORT}";
             OIDC_ISSUER = "https://id.arnaut.me";
             OIDC_REDIRECT_URI = "https://${config.services.yuvomi.publicHost}/api/v1/auth/oidc/callback";
             # Only takes effect once an admin account is linked to Pocket ID.

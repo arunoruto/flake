@@ -12,6 +12,7 @@
 - [Documents (paperless, papra)](./documents.md)
 - [Yuvomi](./yuvomi.md)
 - [Bichon (mail archive)](./bichon.md)
+- [Hermes (assistant)](./hermes.md)
 - [Storage](./storage/index.md)
   - [Btrfs](./storage/btrfs.md)
   - [ZFS](./storage/zfs.md)

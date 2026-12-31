@@ -101,6 +101,10 @@
     # CI pushes builds against its own pin to arunoruto.cachix.org, so only that
     # pin gets cache hits.
     tapedeck.url = "github:arunoruto/tapedeck";
+    # Pinned to a release, as main can break the Nix package at any time. Its
+    # own nixpkgs, because its Python environment is only tested against that.
+    # Bump by editing the tag; the lock action never moves it.
+    hermes-agent.url = "github:NousResearch/hermes-agent/v1.1.2";
     # Paper library (github.com/arunoruto/carrel): CLI, TUI, web UI and a Home
     # Manager module that watches Downloads. No binary cache, so build it
     # against our unstable pin rather than pulling a second nixpkgs.

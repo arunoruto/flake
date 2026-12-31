@@ -7,6 +7,7 @@
   imports = [
     ./docling.nix
     ./docs-mcp-server.nix
+    ./hermes.nix
     ./llm.nix
     ./ollama.nix
     ./open-webui.nix
