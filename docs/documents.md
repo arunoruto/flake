@@ -119,8 +119,8 @@ on 127.0.0.1 only. They work without kon; suggestions and the chat do not.
 - **Leave Administration > Configuration empty.** What is set there wins over the flake.
   A field that says "Overrides external" has such a value: clear it and save.
 - The index is updated every night at 2:10. To build it now, or after changing the
-  model: `sudo paperless-manage document_llmindex rebuild`. It takes about 5 seconds
-  per page of text on sado.
+  model: `sudo paperless-manage document_llmindex rebuild`. It takes 2 to 3
+  seconds per page of text on sado, on the integrated GPU.
 - German and English work well. Short questions in Bosnian often find the wrong document.
 
 ## Backups
