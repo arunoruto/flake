@@ -30,7 +30,7 @@ Further information are found in the respective [folder](programs/nvim/README.md
 
 # home-manager in repl
 
-To acces the home-manager config in nix repl, we need to execute the following in the repl:
+To access the home-manager config in nix repl, we need to execute the following in the repl:
 
 ```nix
 hm = import <home-manager/modules> { configuration = ~/.config/home-manager/home.nix; pkgs = import <nixpkgs> {}; }

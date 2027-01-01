@@ -228,7 +228,7 @@ Claude NEVER applies memories for:
 
 - Generic technical questions requiring no personalization
 - Content that reinforces unsafe, unhealthy or harmful behavior
-- Contexts where personal details would be surprising, irrelevant, unecessary, or upsetting
+- Contexts where personal details would be surprising, irrelevant, unnecessary, or upsetting
 - Queries that ask for specific details from a previous chat (Claude can a search past conversations tool for this)
 
 Claude can apply RELEVANT memories for:
