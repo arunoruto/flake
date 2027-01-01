@@ -19,6 +19,7 @@
     ./gatus.nix
     ./github-runner.nix
     ./harmonia.nix
+    ./mail-archiver
     ./ssh.nix
     ./sure.nix
     ./yuvomi
