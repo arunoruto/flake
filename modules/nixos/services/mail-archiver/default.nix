@@ -19,6 +19,8 @@
       environmentFile = config.sops.templates."mail-archiver.env".path;
       settings = {
         Mcp.Enabled = true;
+        # Hermes files mails in Paperless through it, see ../ai/hermes.
+        Api.Enabled = true;
         # Gmail blocks IMAP for a day beyond 2500 MB, which the first
         # synchronization can reach.
         BandwidthTracking = {
