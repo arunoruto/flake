@@ -108,6 +108,21 @@ negotiation failures verbosely. Scan to network (SMB) is the fallback. It
 would need `server min protocol` lowered from SMB3, because it is unclear
 whether this model can do more than SMB2.
 
+## Paperless AI
+
+Paperless suggests titles, tags and types, and answers questions about the documents,
+with the shared model (`llm.default`, on kon). To find the documents that matter for
+that, it compares them by meaning. sado makes these embeddings itself with a small
+multilingual model (`services.llama-cpp`, `modules/nixos/services/ai/llama-cpp.nix`),
+on 127.0.0.1 only. They work without kon; suggestions and the chat do not.
+
+- **Leave Administration > Configuration empty.** What is set there wins over the flake.
+  A field that says "Overrides external" has such a value: clear it and save.
+- The index is updated every night at 2:10. To build it now, or after changing the
+  model: `sudo paperless-manage document_llmindex rebuild`. It takes about 5 seconds
+  per page of text on sado.
+- German and English work well. Short questions in Bosnian often find the wrong document.
+
 ## Backups
 
 `flash/documents` alone is enough to restore both managers, because their

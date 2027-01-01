@@ -8,6 +8,7 @@
     ./docling.nix
     ./docs-mcp-server.nix
     ./hermes
+    ./llama-cpp.nix
     ./llm.nix
     ./ollama.nix
     ./open-webui.nix

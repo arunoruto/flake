@@ -56,21 +56,33 @@ in
                 PAPERLESS_CSRF_TRUSTED_ORIGINS = lib.concatMapStringsSep "," (h: "https://${h}") hosts;
 
                 # AI suggestions (title, tags, correspondent, type, dates) and
-                # document chat from the shared model (llm.default). Splash
-                # serves no embeddings, so MiniLM runs locally for chat's
-                # retrieval.
+                # document chat from the shared model (llm.default). What is set
+                # under Administration > Configuration wins over all of this.
                 PAPERLESS_AI_ENABLED = true;
                 PAPERLESS_AI_LLM_BACKEND = "openai-like";
                 PAPERLESS_AI_LLM_ENDPOINT = config.llm.default.url;
                 PAPERLESS_AI_LLM_MODEL = config.llm.default.model;
                 PAPERLESS_AI_LLM_API_KEY = "none";
-                PAPERLESS_AI_LLM_EMBEDDING_BACKEND = "huggingface";
+                # How much of a document and of similar ones the model gets. The
+                # default of 8192 cuts longer ones off.
+                PAPERLESS_AI_LLM_CONTEXT_SIZE = 32768;
+                # Per request. Up to 100 parts of a document are embedded in one.
+                PAPERLESS_AI_LLM_REQUEST_TIMEOUT = 900;
                 # Splash lets other requests, such as Home Assistant's, go first.
                 # In extra_body because the OpenAI client rejects parameters it
                 # does not know; toJSON because settings takes no nested attrsets.
                 PAPERLESS_AI_LLM_EXTRA_PARAMS = builtins.toJSON {
                   extra_body.priority = "background";
                 };
+              }
+              # Finds similar documents for the suggestions and the chat. Not the
+              # backend "huggingface": torch generates code at runtime, which the
+              # services' MemoryDenyWriteExecute forbids, so every run crashed.
+              // lib.optionalAttrs config.services.llama-cpp.enable {
+                PAPERLESS_AI_LLM_EMBEDDING_BACKEND = "openai-like";
+                PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT = "http://127.0.0.1:${toString config.services.llama-cpp.settings.port}/v1";
+                PAPERLESS_AI_LLM_EMBEDDING_MODEL = config.services.llama-cpp.settings.alias;
+                PAPERLESS_AI_LLM_EMBEDDING_API_KEY = "none";
               };
               environmentFile = config.sops.templates."${paperless-oidc}".path;
             };
