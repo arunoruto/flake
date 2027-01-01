@@ -117,9 +117,9 @@ reminders do not depend on the model.
 ## Jobs
 
 `morning-brief` (7:00) and `weekly-review` (Sunday, 17:00) are created at the first
-start. `/cron` lists them, and the bot can change their time or pause them. Do not
-delete them, as they come back at the next start. Jobs of your own must name their
-toolsets (`yuvomi`, `mail`, `paperless`), or they cannot use them.
+start. Ask the bot to list your scheduled jobs; it can also change their time or pause
+them. Do not delete them, as they come back at the next start. Jobs of your own must
+name their toolsets (`yuvomi`, `mail`, `paperless`), or they cannot use them.
 
 The jobs and conversations are in `/var/lib/hermes`, which is not backed up.
 
