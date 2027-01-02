@@ -23,6 +23,7 @@ number. In the chat, Hermes then shows a button for each change:
 | Mail | senders, subjects, text | – |
 | Paperless | titles, dates, tags | mails and attachments, always with the tag `Hermes` |
 | [Sure](./sure.md) | accounts, transactions, recurring payments | a category, or a rule that assigns one |
+| [FreeReps](./freereps.md), only in the chat | sleep, activity, weight, training | – |
 
 It cannot delete anything, send mail, or pay anything. Only in Sure can it change what is
 there: the name, notes, category, merchant and tags of a transaction.
@@ -43,12 +44,17 @@ follows. The limits therefore do not rely on the model:
 - a Paperless user without the right to change or delete documents
 - only the reading tools of Sure for the jobs. Its token could do everything, so here
   the list in `default.nix` is what enforces it
+- no FreeReps for the jobs that are set up here, so that health data only reaches
+  Telegram when you ask for it. A job that you create in the chat can name `freereps`,
+  and gets every source if it names toolsets but none of the sources. Look at the button
+  before you confirm one.
+- no medication, ECG, mood or other medical records from FreeReps
 - Telegram messages from one account only, all others are refused
 - no link previews, as Telegram would open links that a mail made the model write
 
 Messages pass through Telegram's servers, which can read them. Hermes is told to
 give only the sender, topic, dates and amounts of a mail, but nothing enforces
-that. The same goes for what it says about your finances. To rule it out for mail, remove `get_email` from `mcpServers.mail.tools.include`:
+that. The same goes for what it says about your finances and your health. To rule it out for mail, remove `get_email` from `mcpServers.mail.tools.include`:
 Hermes then sees only senders, recipients, subjects and dates.
 
 ## Setup
@@ -72,7 +78,12 @@ Hermes then sees only senders, recipients, subjects and dates.
    - create its token: `sudo paperless-manage drf_create_token hermes`
    - Hermes only finds documents that have no owner, that are its own, or that are
      shared with it. What came through the document inbox has no owner.
-5. Add all of them with `just secrets`:
+5. In FreeReps, create a token with your email address in Pocket ID. It can only read:
+
+   ```sh
+   sudo freereps-auth create-token --user name@example.com --name hermes --scope mcp --expires 365d
+   ```
+6. Add all of them with `just secrets`:
 
    ```yaml
    services:
@@ -83,13 +94,14 @@ Hermes then sees only senders, recipients, subjects and dates.
        yuvomi-write-token: ...
        mail-archiver-key: ...
        paperless-token: ...
+       freereps-token: ...
      sure:
        mcp-token: ... # openssl rand -hex 32
        mcp-user-email: ... # of your account in Sure
    ```
 
-6. Set `services.hermes-agent.enable = true;` on sado and deploy.
-7. Send the bot a message, so that it is allowed to write to you.
+7. Set `services.hermes-agent.enable = true;` on sado and deploy.
+8. Send the bot a message, so that it is allowed to write to you.
 
 ## Private and department documents
 
@@ -126,7 +138,7 @@ reminders do not depend on the model.
 `morning-brief` (7:00), `weekly-review` (Sunday, 17:00) and `money-report` (on the 4th of
 the month, 8:00) are created at the first start. Ask the bot to list your scheduled jobs; it can also change their time or pause
 them. Do not delete them, as they come back at the next start. Jobs of your own must
-name their toolsets (`yuvomi`, `mail`, `paperless`, `sure`), or they cannot use them.
+name their toolsets (`yuvomi`, `mail`, `paperless`, `sure`, `freereps`), or they cannot use them.
 
 The jobs and conversations are in `/var/lib/hermes`, which is not backed up.
 

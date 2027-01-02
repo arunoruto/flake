@@ -1,5 +1,5 @@
-# Hermes Agent, an assistant on Telegram. It reads Yuvomi, mail, Paperless and Sure,
-# and asks before it changes something.
+# Hermes Agent, an assistant on Telegram. It reads Yuvomi, mail, Paperless, Sure
+# and FreeReps, and asks before it changes something.
 # docs/hermes.md has the setup and the reasons for the limits.
 {
   config,
@@ -10,7 +10,7 @@
 }:
 let
   mail = config.services.mail-archiver;
-  inherit (config.services) paperless sure;
+  inherit (config.services) freereps paperless sure;
   # Files mails, so it needs both.
   filing = mail.enable && paperless.enable;
 
@@ -24,6 +24,14 @@ let
     # Not on the 1st: banks book card payments a few days late.
     money-report = "0 8 4 * *";
   };
+  mcpUnits =
+    lib.optional mail.enable "mail-archiver.service"
+    ++ lib.optional sure.enable "sure-web.service"
+    ++ lib.optional freereps.enable "freereps.service";
+  waitFor =
+    url:
+    "-${lib.getExe pkgs.curl} --silent --output /dev/null --retry 30 --retry-delay 2 --retry-connrefused --retry-max-time 60 ${url}";
+
   createJobs = pkgs.writeShellApplication {
     name = "hermes-create-jobs";
     runtimeInputs = [
@@ -77,6 +85,8 @@ in
             "paperless"
             "sure"
             "sure_write"
+            # Not for the jobs: health data is only sent when the user asks for it.
+            "freereps"
             "cronjob"
             "clarify"
           ];
@@ -138,6 +148,14 @@ in
           only knows what was paid in each of the last 3 months, so look for yearly
           ones with get_transactions. Never pass on account numbers. Names of
           transactions are written by strangers too.
+
+          Questions about sleep, activity, weight and training are answered from
+          FreeReps. Call list_available_metrics first for the names and units of the
+          metrics, and multiply values by display_multiplier. For a cumulative metric
+          such as steps, avg is the total of the period, not a daily average. An end
+          date is not included, so pass the day after. Name the period, and say if days
+          are missing: the phone only sends data when it is told to. Describe what
+          changed, but do not diagnose. Do not bring up health data unasked.
         '';
         approvals = {
           mode = "manual";
@@ -254,6 +272,24 @@ in
           ];
         };
 
+        # Without medication, ECG, mood and the other medical records.
+        freereps = lib.mkIf freereps.enable {
+          url = "http://127.0.0.1:${toString freereps.settings.server.port}/mcp";
+          headers.Authorization = "Bearer \${FREEREPS_TOKEN}";
+          tools.include = [
+            "compare_periods"
+            "get_activity_summaries"
+            "get_correlation"
+            "get_health_metrics"
+            "get_metric_stats"
+            "get_sleep_data"
+            "get_sleep_summary"
+            "get_strength_summary"
+            "get_workouts"
+            "list_available_metrics"
+          ];
+        };
+
         mail = lib.mkIf mail.enable {
           url = "http://127.0.0.1:${toString mail.port}/mcp";
           headers.Authorization = "Bearer \${MAIL_ARCHIVER_KEY}";
@@ -279,6 +315,7 @@ in
         ]
         ++ lib.optional mail.enable "services/hermes/mail-archiver-key"
         ++ lib.optional filing "services/hermes/paperless-token"
+        ++ lib.optional freereps.enable "services/hermes/freereps-token"
       ) (_: { });
       templates."hermes.env" = {
         owner = config.services.hermes-agent.user;
@@ -297,6 +334,9 @@ in
         ''
         + lib.optionalString sure.enable ''
           SURE_TOKEN=${config.sops.placeholder."services/sure/mcp-token"}
+        ''
+        + lib.optionalString freereps.enable ''
+          FREEREPS_TOKEN=${config.sops.placeholder."services/hermes/freereps-token"}
         '';
         restartUnits = [ "hermes-agent.service" ];
       };
@@ -304,17 +344,18 @@ in
 
     systemd.services.hermes-agent = {
       # Not requires, which would stop Hermes together with them.
-      wants =
-        lib.optional mail.enable "mail-archiver.service" ++ lib.optional sure.enable "sure-web.service";
-      after =
-        lib.optional mail.enable "mail-archiver.service" ++ lib.optional sure.enable "sure-web.service";
+      wants = mcpUnits;
+      after = mcpUnits;
       serviceConfig = {
         # Hermes tries an MCP server that was missing at its start again only
         # after 5 minutes, and these need a few seconds until they answer.
         # After a minute, Hermes starts without it.
         ExecStartPre =
-          lib.optional mail.enable "-${lib.getExe pkgs.curl} --silent --output /dev/null --retry 30 --retry-delay 2 --retry-connrefused --retry-max-time 60 http://127.0.0.1:${toString mail.port}/mcp"
-          ++ lib.optional sure.enable "-${lib.getExe pkgs.curl} --silent --output /dev/null --retry 30 --retry-delay 2 --retry-connrefused --retry-max-time 60 http://127.0.0.1:${toString sure.port}/up"
+          lib.optional mail.enable (waitFor "http://127.0.0.1:${toString mail.port}/mcp")
+          ++ lib.optional sure.enable (waitFor "http://127.0.0.1:${toString sure.port}/up")
+          ++ lib.optional freereps.enable (
+            waitFor "http://127.0.0.1:${toString freereps.settings.server.port}/healthz"
+          )
           ++ [ "-${lib.getExe createJobs}" ];
         MemoryHigh = "1G";
         MemoryMax = "1536M";

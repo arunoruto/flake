@@ -69,7 +69,7 @@ sudo freereps-auth create-token --user <email address> --name hermes --scope mcp
 
 The MCP server is at `http://127.0.0.1:8070/mcp` and takes the token as a bearer
 token. The token opens nothing else. Anything the assistant reads goes to the
-model it uses.
+model it uses. [Hermes](./hermes.md) uses it in the chat, without the medical records.
 
 ## Without TimescaleDB
 
