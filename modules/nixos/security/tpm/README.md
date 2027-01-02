@@ -22,7 +22,7 @@ The public key has the same structure, but the private one differs in two ways:
    so normal agents should not pick the up (they can't handle them).
 
 Using the `ssh-tpm-keygen` command we can generate user keys using the TPM module.
-It defualts to ECDSA and will be placed in `.ssh`,
+It defaults to ECDSA and will be placed in `.ssh`,
 with the only difference being that the private key has an ending
 
 To use such a key, the correct agent socket needs to be specified with `SSH_AUTH_SOCK`.
