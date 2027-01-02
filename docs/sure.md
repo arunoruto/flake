@@ -57,6 +57,9 @@ bank and compare the balance with its app for a few weeks.
   app is the fallback.
 - **Other accounts**: import CSV files.
 
+Sure suggests a recurring payment once it was paid in each of the last 3 months. Confirm
+or dismiss it there. Yearly ones have to be added by hand.
+
 Known problems: card payments that a bank books late can be missed, and a credit
 card may show the available credit as its balance.
 
