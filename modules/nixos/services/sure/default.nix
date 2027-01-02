@@ -28,6 +28,17 @@ in
         OIDC_BUTTON_LABEL = "Pocket ID";
         AUTH_LOCAL_LOGIN_ENABLED = "false";
         ONBOARDING_STATE = "closed"; # no sign-up with a password
+        # Chat and categorising use the shared model (llm.default), so nothing
+        # goes to a cloud service. What is set here is locked in the web UI.
+        LLM_PROVIDER = "openai";
+        OPENAI_URI_BASE = config.llm.default.url;
+        OPENAI_MODEL = config.llm.default.model;
+        OPENAI_ACCESS_TOKEN = "unused"; # no key needed, but it turns the AI on
+        # The default of 2048 tokens is too small for the category list.
+        LLM_CONTEXT_WINDOW = "32768";
+        # Seconds, for one request and for a whole chat answer.
+        OPENAI_REQUEST_TIMEOUT = "120";
+        AI_RESPONSE_TIMEOUT = "600";
       };
       environmentFiles = [ config.sops.templates."sure.env".path ];
     };

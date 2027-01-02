@@ -53,6 +53,16 @@ bank and compare the balance with its app for a few weeks.
 Known problems: card payments that a bank books late can be missed, and a credit
 card may show the available credit as its balance.
 
+## AI
+
+The chat and the automatic categories use the shared model (`llm.default`, on kon),
+set in `modules/nixos/services/sure/default.nix` and locked in Sure's settings.
+Nothing is sent to a cloud service. While kon is off, only these two stop working.
+
+Categories are not assigned by themselves: create a rule in Sure with the action
+that categorises with AI. Searching uploaded documents is not set up, as it needs
+a vector store.
+
 ## Updating
 
 `packages/top-level/sure/update.sh` fetches the newest release. Then run the test,
