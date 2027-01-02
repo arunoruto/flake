@@ -233,6 +233,7 @@
         config.services.bichon.environment.BICHON_HTTP_PORT
         config.services.mail-archiver.port
         config.services.sure.port
+        config.services.freereps.settings.server.port
       ];
     };
     stump.enable = true;
@@ -374,6 +375,12 @@
       enable = true;
       # In the dataset that is pulled off-site.
       backup.directory = "/mnt/flash/documents/backups/sure";
+    };
+    # Apple Health data, sent by an app on the phone. The same way; see
+    # docs/freereps.md.
+    freereps = {
+      enable = true;
+      backup.directory = "/mnt/flash/documents/backups/freereps";
     };
     # Replaced by tapedeck below, which fetches the same ListenBrainz
     # playlists into its own library.

@@ -1,0 +1,68 @@
+diff --git i/server/migrations/000001_init.down.sql w/server/migrations/000001_init.down.sql
+index 9086719..e4865d2 100644
+--- i/server/migrations/000001_init.down.sql
++++ w/server/migrations/000001_init.down.sql
+@@ -6,3 +6,4 @@ DROP TABLE IF EXISTS sleep_stages;
+ DROP TABLE IF EXISTS sleep_sessions;
+ DROP TABLE IF EXISTS health_metrics;
+ DROP TABLE IF EXISTS metric_allowlist;
++DROP FUNCTION IF EXISTS time_bucket(INTERVAL, TIMESTAMPTZ);
+diff --git i/server/migrations/000001_init.up.sql w/server/migrations/000001_init.up.sql
+index 1753c93..6f006cc 100644
+--- i/server/migrations/000001_init.up.sql
++++ w/server/migrations/000001_init.up.sql
+@@ -1,5 +1,15 @@
+--- Enable TimescaleDB
+-CREATE EXTENSION IF NOT EXISTS timescaledb;
++-- time_bucket of TimescaleDB for plain PostgreSQL: weeks start on Monday,
++-- months on the first, in UTC. Other intervals of months raise an error.
++CREATE FUNCTION time_bucket(width INTERVAL, ts TIMESTAMPTZ) RETURNS TIMESTAMPTZ
++    LANGUAGE sql IMMUTABLE PARALLEL SAFE
++    AS $$
++        SELECT CASE
++            -- '1 month' = '30 days' is true, hence the second condition.
++            WHEN width = INTERVAL '1 month' AND extract(month FROM width) = 1
++                THEN date_trunc('month', ts AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
++            ELSE date_bin(width, ts, TIMESTAMPTZ '2000-01-03 00:00:00+00')
++        END
++    $$;
+ 
+ -- ============================================================
+ -- health_metrics: all scalar health metrics (hypertable)
+@@ -18,7 +28,8 @@ CREATE TABLE health_metrics (
+     diastolic   DOUBLE PRECISION
+ );
+ 
+-SELECT create_hypertable('health_metrics', 'time');
++-- The index that create_hypertable made.
++CREATE INDEX health_metrics_time_idx ON health_metrics (time DESC);
+ 
+ CREATE UNIQUE INDEX idx_health_metrics_dedup
+     ON health_metrics (metric_name, source, time, user_id);
+@@ -58,8 +69,6 @@ CREATE TABLE sleep_stages (
+     source      TEXT             NOT NULL DEFAULT ''
+ );
+ 
+-SELECT create_hypertable('sleep_stages', 'start_time');
+-
+ CREATE UNIQUE INDEX idx_sleep_stages_dedup
+     ON sleep_stages (start_time, end_time, stage, user_id);
+ 
+@@ -105,8 +114,6 @@ CREATE TABLE workout_heart_rate (
+     source     TEXT             NOT NULL DEFAULT ''
+ );
+ 
+-SELECT create_hypertable('workout_heart_rate', 'time');
+-
+ CREATE UNIQUE INDEX idx_workout_hr_dedup
+     ON workout_heart_rate (time, workout_id, user_id);
+ 
+@@ -126,8 +133,6 @@ CREATE TABLE workout_routes (
+     vertical_accuracy   DOUBLE PRECISION
+ );
+ 
+-SELECT create_hypertable('workout_routes', 'time');
+-
+ CREATE UNIQUE INDEX idx_workout_routes_dedup
+     ON workout_routes (time, workout_id, user_id);
+ 

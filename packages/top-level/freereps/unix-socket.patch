@@ -1,0 +1,32 @@
+diff --git i/server/internal/config/config.go w/server/internal/config/config.go
+index 6c92aec..4c459ef 100644
+--- i/server/internal/config/config.go
++++ w/server/internal/config/config.go
+@@ -190,12 +190,26 @@ type AlertsConfig struct {
+ 	RawAppleSilence  string `yaml:"apple_silence"`
+ }
+ 
+-// DSN returns a PostgreSQL connection string.
++// DSN returns a PostgreSQL connection string. A host that starts with a slash
++// is the directory of the server's Unix socket.
+ func (d DatabaseConfig) DSN() string {
+ 	sslmode := d.SSLMode
+ 	if sslmode == "" {
+ 		sslmode = "disable"
+ 	}
++	if strings.HasPrefix(d.Host, "/") {
++		u := url.URL{
++			Scheme: "postgres",
++			User:   url.UserPassword(d.User, d.Password),
++			Path:   "/" + d.Name,
++			RawQuery: url.Values{
++				"host":    {d.Host},
++				"port":    {strconv.Itoa(d.Port)},
++				"sslmode": {sslmode},
++			}.Encode(),
++		}
++		return u.String()
++	}
+ 	return fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s",
+ 		d.User, d.Password, d.Host, d.Port, d.Name, sslmode)
+ }

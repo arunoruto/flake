@@ -14,6 +14,7 @@
 - [Bichon (mail archive)](./bichon.md)
 - [Mail-Archiver](./mail-archiver.md)
 - [Sure (finances)](./sure.md)
+- [FreeReps (health data)](./freereps.md)
 - [Hermes (assistant)](./hermes.md)
 - [Storage](./storage/index.md)
   - [Btrfs](./storage/btrfs.md)

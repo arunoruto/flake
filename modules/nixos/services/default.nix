@@ -16,6 +16,7 @@
     ./virtualization
 
     ./bichon
+    ./freereps
     ./gatus.nix
     ./github-runner.nix
     ./harmonia.nix
