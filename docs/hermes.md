@@ -1,11 +1,11 @@
 # Hermes (assistant)
 
 [Hermes Agent](https://github.com/NousResearch/hermes-agent) sends a summary every
-morning, a review every Sunday, and answers on Telegram. It runs on sado and uses
+morning, a review every Sunday, a money report every month, and answers on Telegram. It runs on sado and uses
 the model on kon (Splash). `modules/nixos/services/ai/hermes/` configures it:
 
 - `default.nix`: what it may use, and what it has to ask for
-- `skills/`: what the morning brief and the weekly review look for, in plain English
+- `skills/`: what the scheduled messages look for, in plain English
 - `paperless-filing.py`: the tool that files a mail in Paperless. It passes the
   document from Mail-Archiver to Paperless, so that the model only handles its ID.
   When Paperless has an MCP server of its own that can add documents, look whether
@@ -22,8 +22,10 @@ number. In the chat, Hermes then shows a button for each change:
 | Yuvomi | tasks, events, shopping, waste collection | tasks, events, shopping items |
 | Mail | senders, subjects, text | – |
 | Paperless | titles, dates, tags | mails and attachments, always with the tag `Hermes` |
+| [Sure](./sure.md) | accounts, transactions, recurring payments | a category, or a rule that assigns one |
 
-It cannot change or delete what is there, send mail, or pay anything.
+It cannot delete anything, send mail, or pay anything. Only in Sure can it change what is
+there: the name, notes, category, merchant and tags of a transaction.
 
 Hermes takes the date from the start of a chat. Send `/new` if it is wrong about
 "today". Scheduled jobs always start a new one.
@@ -39,12 +41,14 @@ follows. The limits therefore do not rely on the model:
   send something out
 - a read-only Yuvomi token for the jobs; the one that can write is only in the chat
 - a Paperless user without the right to change or delete documents
+- only the reading tools of Sure for the jobs. Its token could do everything, so here
+  the list in `default.nix` is what enforces it
 - Telegram messages from one account only, all others are refused
 - no link previews, as Telegram would open links that a mail made the model write
 
 Messages pass through Telegram's servers, which can read them. Hermes is told to
 give only the sender, topic, dates and amounts of a mail, but nothing enforces
-that. To rule it out, remove `get_email` from `mcpServers.mail.tools.include`:
+that. The same goes for what it says about your finances. To rule it out for mail, remove `get_email` from `mcpServers.mail.tools.include`:
 Hermes then sees only senders, recipients, subjects and dates.
 
 ## Setup
@@ -79,6 +83,9 @@ Hermes then sees only senders, recipients, subjects and dates.
        yuvomi-write-token: ...
        mail-archiver-key: ...
        paperless-token: ...
+     sure:
+       mcp-token: ... # openssl rand -hex 32
+       mcp-user-email: ... # of your account in Sure
    ```
 
 6. Set `services.hermes-agent.enable = true;` on sado and deploy.
@@ -116,10 +123,10 @@ reminders do not depend on the model.
 
 ## Jobs
 
-`morning-brief` (7:00) and `weekly-review` (Sunday, 17:00) are created at the first
-start. Ask the bot to list your scheduled jobs; it can also change their time or pause
+`morning-brief` (7:00), `weekly-review` (Sunday, 17:00) and `money-report` (on the 4th of
+the month, 8:00) are created at the first start. Ask the bot to list your scheduled jobs; it can also change their time or pause
 them. Do not delete them, as they come back at the next start. Jobs of your own must
-name their toolsets (`yuvomi`, `mail`, `paperless`), or they cannot use them.
+name their toolsets (`yuvomi`, `mail`, `paperless`, `sure`), or they cannot use them.
 
 The jobs and conversations are in `/var/lib/hermes`, which is not backed up.
 

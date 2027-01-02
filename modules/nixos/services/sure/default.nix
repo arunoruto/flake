@@ -5,6 +5,8 @@
   ...
 }:
 let
+  # The assistant reads the finances through Sure's MCP server.
+  assistant = config.services.hermes-agent.enable;
   # Offered by services.tailscale.servePorts, which the host sets.
   domain = "${config.networking.hostName}.${config.services.tailscale.tailnet}.ts.net:${toString config.services.sure.port}";
 in
@@ -47,11 +49,19 @@ in
       secrets = {
         "services/sure/client-id" = { };
         "services/sure/client-secret" = { };
+      }
+      // lib.optionalAttrs assistant {
+        "services/sure/mcp-token" = { };
+        "services/sure/mcp-user-email" = { };
       };
       templates."sure.env" = {
         content = ''
           OIDC_CLIENT_ID=${config.sops.placeholder."services/sure/client-id"}
           OIDC_CLIENT_SECRET=${config.sops.placeholder."services/sure/client-secret"}
+        ''
+        + lib.optionalString assistant ''
+          MCP_API_TOKEN=${config.sops.placeholder."services/sure/mcp-token"}
+          MCP_USER_EMAIL=${config.sops.placeholder."services/sure/mcp-user-email"}
         '';
         restartUnits = [
           "sure-web.service"

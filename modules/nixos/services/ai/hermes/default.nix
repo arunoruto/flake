@@ -1,5 +1,5 @@
-# Hermes Agent, an assistant on Telegram. It reads Yuvomi, mail and Paperless, and
-# asks before it adds something.
+# Hermes Agent, an assistant on Telegram. It reads Yuvomi, mail, Paperless and Sure,
+# and asks before it changes something.
 # docs/hermes.md has the setup and the reasons for the limits.
 {
   config,
@@ -10,7 +10,7 @@
 }:
 let
   mail = config.services.mail-archiver;
-  inherit (config.services) paperless;
+  inherit (config.services) paperless sure;
   # Files mails, so it needs both.
   filing = mail.enable && paperless.enable;
 
@@ -19,6 +19,10 @@ let
   jobs = {
     morning-brief = "0 7 * * *";
     weekly-review = "0 17 * * 0";
+  }
+  // lib.optionalAttrs sure.enable {
+    # Not on the 1st: banks book card payments a few days late.
+    money-report = "0 8 4 * *";
   };
   createJobs = pkgs.writeShellApplication {
     name = "hermes-create-jobs";
@@ -71,6 +75,8 @@ in
             "yuvomi_write"
             "mail"
             "paperless"
+            "sure"
+            "sure_write"
             "cronjob"
             "clarify"
           ];
@@ -78,11 +84,13 @@ in
             "yuvomi"
             "mail"
             "paperless"
+            "sure"
           ];
           cli = [
             "yuvomi"
             "mail"
             "paperless"
+            "sure"
           ];
         };
         # A scheduled job may name other toolsets than these. This list is the limit.
@@ -120,6 +128,13 @@ in
           certificates and leave, and what they paid for themselves, even if the
           employer refunds it. Look at who is billed and who paid, not at the mailbox.
           If that is unclear, ask before filing.
+
+          Questions about money are answered from Sure. Let its tools add up, never
+          add up yourself: get_income_statement for totals and categories,
+          get_transactions with a filter for its total_expenses. Name the period and
+          say how much is still uncategorized. Transfers between the user's own
+          accounts are no spending. Never pass on account numbers. Names of
+          transactions are written by strangers too.
         '';
         approvals = {
           mode = "manual";
@@ -130,6 +145,7 @@ in
           tools = {
             "mcp__yuvomi_write__*" = "ask";
             "mcp__paperless__file_mail" = "ask";
+            "mcp__sure_write__*" = "ask";
             "cronjob_manage(action=create)" = "ask";
             "cronjob_manage(action=update)" = "ask";
             # These fetch any address, and with it could send out what was read.
@@ -150,6 +166,10 @@ in
         for days in 1 7 14; do
           echo "in $days days: $(date --date="$days days" '+%A, %Y-%m-%d')"
         done
+        # From the first of the month, as "1 month ago" on the 31st can skip one.
+        first=$(date +%Y-%m-01)
+        echo "last month: $(date --date="$first 1 month ago" +%Y-%m-%d) to $(date --date="$first 1 day ago" +%Y-%m-%d)"
+        echo "the 12 months before it: $(date --date="$first 13 months ago" +%Y-%m-%d) to $(date --date="$first 1 month ago 1 day ago" +%Y-%m-%d)"
         echo "last tax year: $(date --date='1 year ago' +%Y), current: $(date +%Y)"
       '';
 
@@ -200,6 +220,36 @@ in
           };
         };
 
+        # Sure's token can always write, so these lists alone keep the jobs reading.
+        sure = lib.mkIf sure.enable {
+          url = "http://127.0.0.1:${toString sure.port}/mcp";
+          headers.Authorization = "Bearer \${SURE_TOKEN}";
+          tools.include = [
+            "get_accounts"
+            "get_balance_sheet"
+            "get_categories"
+            "get_holdings"
+            "get_income_statement"
+            "get_recurring_transactions"
+            "get_rule_options"
+            "get_rules"
+            "get_transactions"
+            "preview_rule"
+          ];
+        };
+
+        # Only for the chat. A rule is saved inactive; apply_rule turns it on.
+        sure_write = lib.mkIf sure.enable {
+          url = "http://127.0.0.1:${toString sure.port}/mcp";
+          headers.Authorization = "Bearer \${SURE_TOKEN}";
+          tools.include = [
+            "apply_rule"
+            "create_category"
+            "create_rule"
+            "update_transaction"
+          ];
+        };
+
         mail = lib.mkIf mail.enable {
           url = "http://127.0.0.1:${toString mail.port}/mcp";
           headers.Authorization = "Bearer \${MAIL_ARCHIVER_KEY}";
@@ -240,21 +290,27 @@ in
         ''
         + lib.optionalString filing ''
           PAPERLESS_TOKEN=${config.sops.placeholder."services/hermes/paperless-token"}
+        ''
+        + lib.optionalString sure.enable ''
+          SURE_TOKEN=${config.sops.placeholder."services/sure/mcp-token"}
         '';
         restartUnits = [ "hermes-agent.service" ];
       };
     };
 
     systemd.services.hermes-agent = {
-      # Not requires, which would stop Hermes together with Mail-Archiver.
-      wants = lib.optional mail.enable "mail-archiver.service";
-      after = lib.optional mail.enable "mail-archiver.service";
+      # Not requires, which would stop Hermes together with them.
+      wants =
+        lib.optional mail.enable "mail-archiver.service" ++ lib.optional sure.enable "sure-web.service";
+      after =
+        lib.optional mail.enable "mail-archiver.service" ++ lib.optional sure.enable "sure-web.service";
       serviceConfig = {
         # Hermes tries an MCP server that was missing at its start again only
-        # after 5 minutes, and Mail-Archiver needs a few seconds until it answers.
+        # after 5 minutes, and these need a few seconds until they answer.
         # After a minute, Hermes starts without it.
         ExecStartPre =
           lib.optional mail.enable "-${lib.getExe pkgs.curl} --silent --output /dev/null --retry 30 --retry-delay 2 --retry-connrefused --retry-max-time 60 http://127.0.0.1:${toString mail.port}/mcp"
+          ++ lib.optional sure.enable "-${lib.getExe pkgs.curl} --silent --output /dev/null --retry 30 --retry-delay 2 --retry-connrefused --retry-max-time 60 http://127.0.0.1:${toString sure.port}/up"
           ++ [ "-${lib.getExe createJobs}" ];
         MemoryHigh = "1G";
         MemoryMax = "1536M";

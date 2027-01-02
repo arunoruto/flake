@@ -18,11 +18,14 @@
       environment = {
         APP_DOMAIN = "localhost:3011";
         RAILS_ASSUME_SSL = "true";
+        MCP_API_TOKEN = "test-token";
+        MCP_USER_EMAIL = "alice@example.com";
       };
     };
   };
 
   testScript = ''
+    import json
     import re
 
     url = "http://127.0.0.1:3011"
@@ -53,6 +56,33 @@
         )
         query = "sudo -u sure psql --tuples-only --no-align --command"
         assert machine.succeed(f"{query} 'SELECT role FROM users'").strip() == "super_admin"
+
+    with subtest("an assistant can use the MCP server"):
+        def mcp(method, params, token="test-token"):
+            body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+            return json.loads(machine.succeed(
+                f"curl --silent {url}/mcp --header 'Content-Type: application/json'"
+                f" --header 'Authorization: Bearer {token}' --data '{body}'"
+            ))
+
+        assert mcp("tools/list", {}, "wrong") == {"error": "unauthorized"}
+        # The ones that the Hermes module allows, by name.
+        wanted = {
+            "get_accounts", "get_balance_sheet", "get_categories", "get_holdings",
+            "get_income_statement", "get_recurring_transactions", "get_rule_options",
+            "get_rules", "get_transactions", "preview_rule",
+            "apply_rule", "create_category", "create_rule", "update_transaction",
+        }
+        missing = wanted - {tool["name"] for tool in mcp("tools/list", {})["result"]["tools"]}
+        assert not missing, missing
+        period = {"start_date": "2026-01-01", "end_date": "2026-12-31", "group_by": "month"}
+        for tool, arguments in [
+            ("get_income_statement", period | {"compare_previous_period": True}),
+            ("get_recurring_transactions", {"status": "active"}),
+            ("get_transactions", {"types": ["expense"], "sort_by": "amount", "page_size": 10}),
+        ]:
+            result = mcp("tools/call", {"name": tool, "arguments": arguments})["result"]
+            assert not result.get("isError") and '"error"' not in result["content"][0]["text"], result
 
     with subtest("the worker is connected"):
         machine.wait_until_succeeds(

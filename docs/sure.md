@@ -41,10 +41,17 @@ Sign in to the banks yourself; no assistant needs those passwords. Start with on
 bank and compare the balance with its app for a few weeks.
 
 - **Banks**: with [Enable Banking](https://enablebanking.com), which is free for your
-  own accounts. Create an application there for *production*, with the redirect
-  address `https://sado.sparrow-yo.ts.net:3011/enable_banking_items/callback`, activate
-  it by linking your accounts, and add its ID and certificate under Settings →
-  Providers. Banks ask for a new approval after at most 90 or 180 days.
+  own accounts.
+  1. Create an application there for *production*; sandbox lists only a few test banks.
+     The redirect address is
+     `https://sado.sparrow-yo.ts.net:3011/enable_banking_items/callback`.
+  2. Activate it by linking every account that Sure should see. Until it is active, Sure
+     says "Access forbidden".
+  3. In Sure, add its ID and the content of the `.pem` file under Settings → Providers,
+     then *Connect bank*. *Reconnect* on the accounts page fails until a bank is connected.
+  4. Choose the accounts and the start date. A bank may deliver less than asked for.
+
+  Banks ask for a new approval after at most 90 or 180 days.
 - **Trade Republic**: has a connection of its own in Sure. It uses an interface that
   is not official and can stop working after a change there. The CSV export of the
   app is the fallback.
@@ -90,6 +97,11 @@ Without the matching `secrets.env`, the saved bank connections cannot be read.
 
 ## Access for an assistant
 
-Sure has an MCP server at `/mcp`, but its tokens can always change and delete too.
-Allow only the reading tools (`get_…`) in the assistant's own settings, as
-[Hermes](./hermes.md) does for mail. It is not connected yet.
+[Hermes](./hermes.md) reads the finances through Sure's MCP server at `/mcp`: it answers
+questions about spending and sends a report on the 4th of every month. In the chat it can
+also set a category or create a rule, after you confirm.
+
+The token (`services/sure/mcp-token`) can always change and delete too. What limits it is
+the list of tools in Hermes's settings.
+
+Hermes cannot start the AI categories. Create that rule in Sure.
