@@ -83,6 +83,9 @@
       # Face/CLIP models load into this one process and peak during the first
       # library scan; keep a runaway inside its own cgroup.
       immich-machine-learning.serviceConfig.MemoryMax = "3G";
+      # They start at about 350 MB each; large imports take more.
+      sure-web.serviceConfig.MemoryMax = "1G";
+      sure-worker.serviceConfig.MemoryMax = "1G";
       zfs-mount.enable = false;
     };
     # See the zramSwap note below.
@@ -229,6 +232,7 @@
       servePorts = [
         config.services.bichon.environment.BICHON_HTTP_PORT
         config.services.mail-archiver.port
+        config.services.sure.port
       ];
     };
     stump.enable = true;
@@ -364,6 +368,13 @@
     # Meant to replace bichon, whose MCP server is not free. On the tailnet only
     # as well. See docs/mail-archiver.md.
     mail-archiver.enable = true;
+    # Spending and investments. On the tailnet only as well, with
+    # Pocket ID as sign-in; see docs/sure.md.
+    sure = {
+      enable = true;
+      # In the dataset that is pulled off-site.
+      backup.directory = "/mnt/flash/documents/backups/sure";
+    };
     # Replaced by tapedeck below, which fetches the same ListenBrainz
     # playlists into its own library.
     explo.enable = false;

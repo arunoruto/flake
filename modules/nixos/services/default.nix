@@ -21,7 +21,7 @@
     ./harmonia.nix
     ./mail-archiver
     ./ssh.nix
-    ./sure.nix
+    ./sure
     ./yuvomi
   ];
 

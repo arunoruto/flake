@@ -18,6 +18,12 @@ let
     # RAILS_ASSUME_SSL = "true" so cookies are marked secure.
     RAILS_FORCE_SSL = "false";
     RAILS_ASSUME_SSL = "false";
+    # Otherwise it reports its use to upstream's analytics (PostHog) every day,
+    # with the IP address of the browser.
+    POSTHOG_FEEDBACK_ENABLED = "false";
+    # Prices of shares and currencies. Upstream's default needs an API key.
+    EXCHANGE_RATE_PROVIDER = "yahoo_finance";
+    SECURITIES_PROVIDER = "yahoo_finance";
     LD_PRELOAD = "${pkgs.jemalloc}/lib/libjemalloc.so"; # as upstream's image
   }
   // lib.optionalAttrs cfg.database.createLocally {
@@ -120,6 +126,18 @@ in
       '';
     };
 
+    backup.directory = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      example = "/mnt/backup/sure";
+      description = ''
+        Where to keep a nightly copy of the database, the uploaded files and the
+        generated keys. Each run replaces the last one, so let something else
+        keep older versions, such as file system snapshots. Whoever can read it
+        can read the finances and use the bank connections.
+      '';
+    };
+
     environment = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = { };
@@ -150,21 +168,30 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    services.postgresql = lib.mkIf cfg.database.createLocally {
-      enable = true;
-      ensureDatabases = [ "sure" ];
-      ensureUsers = [
-        {
-          name = "sure";
-          ensureDBOwnership = true;
-        }
-      ];
-    };
+    services = {
+      postgresql = lib.mkIf cfg.database.createLocally {
+        enable = true;
+        ensureDatabases = [ "sure" ];
+        ensureUsers = [
+          {
+            name = "sure";
+            ensureDBOwnership = true;
+          }
+        ];
+      };
 
-    services.redis.servers.sure = lib.mkIf cfg.redis.createLocally {
-      enable = true;
-      user = "sure";
-      port = 0;
+      # Also dumped before every automatic upgrade (system/upgrade.nix), as a new
+      # version changes the database.
+      postgresqlBackup = lib.mkIf cfg.database.createLocally {
+        enable = true;
+        databases = [ "sure" ];
+      };
+
+      redis.servers.sure = lib.mkIf cfg.redis.createLocally {
+        enable = true;
+        user = "sure";
+        port = 0;
+      };
     };
 
     systemd.services = {
@@ -202,6 +229,49 @@ in
           ExecStart = "${cfg.package.gems}/bin/sidekiq";
           Restart = "on-failure";
         };
+      };
+
+      sure-backup = lib.mkIf (cfg.backup.directory != null) {
+        description = "Copy Sure's database, files and keys";
+        startAt = "*-*-* 01:45:00";
+        requires = dbUnits;
+        after = dbUnits;
+        unitConfig.RequiresMountsFor = [ cfg.backup.directory ];
+        path = [
+          config.services.postgresql.package
+          pkgs.rsync
+        ];
+        inherit environment;
+        serviceConfig = {
+          Type = "oneshot";
+          User = "sure";
+          Group = "sure";
+          UMask = "0077";
+          # As for the other units, for a database with a password.
+          EnvironmentFile = [ "-${stateDir}/secrets.env" ] ++ cfg.environmentFiles;
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          ProtectHome = true;
+          ProtectSystem = "strict";
+          ReadWritePaths = [ cfg.backup.directory ];
+        };
+        script = ''
+          cd ${lib.escapeShellArg cfg.backup.directory}
+          PGPASSWORD=''${POSTGRES_PASSWORD:-} pg_dump --format=custom --no-owner \
+            --host="''${DB_HOST:-127.0.0.1}" --port="''${DB_PORT:-5432}" \
+            --username="$POSTGRES_USER" --file=sure.dump.tmp "$POSTGRES_DB"
+          mv sure.dump.tmp sure.dump
+          rsync --archive --delete ${stateDir}/storage/ storage/
+          install -m 0600 ${stateDir}/secrets.env secrets.env
+        '';
+      };
+    };
+
+    systemd.tmpfiles.settings = lib.mkIf (cfg.backup.directory != null) {
+      sure-backup.${cfg.backup.directory}.d = {
+        user = "sure";
+        group = "sure";
+        mode = "0700";
       };
     };
 

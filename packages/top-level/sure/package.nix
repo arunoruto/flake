@@ -6,6 +6,7 @@
   defaultGemConfig,
   ruby_3_4,
   tailwindcss_4,
+  testers,
 }:
 let
   # Upstream's lockfile pins nokogiri and ffi only as prebuilt platform gems,
@@ -87,6 +88,10 @@ stdenv.mkDerivation (finalAttrs: {
     inherit gems;
     inherit (gems) wrappedRuby;
     updateScript = ./update.sh;
+    tests.nixos = testers.runNixOSTest {
+      imports = [ ./test.nix ];
+      nodes.machine.services.sure.package = finalAttrs.finalPackage;
+    };
   };
 
   meta = {
